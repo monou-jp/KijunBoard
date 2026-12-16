@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}初期設定{% endblock %}
+{% block content %}
+{% import "_macros.html" as m with context %}
+<div class="page-head"><h1 class="page-title">初期設定</h1></div>
+<p class="small-muted">病院ごとの運用差はここと「マスタ」「要件テンプレート」で吸収します。</p>
+<form method="post" class="card card-body" style="max-width:760px">{{ m.csrf_field() }}
+  {% for k, label, typ, help in labels %}
+  <div class="mb-3"><label class="form-label">{{ label }}</label><input type="{{ typ }}" name="{{ k }}" value="{{ vals[k] }}" class="form-control">{% if help %}<div class="help">{{ help }}</div>{% endif %}</div>
+  {% endfor %}
+  <hr>
+  <div class="mb-3"><label class="form-label">APIトークン（同シリーズ製品・院内ツールからの取込用）</label>
+    <input class="form-control font-monospace" value="{{ api_token or '（未発行・APIは無効）' }}" readonly>
+    <div class="form-check mt-1"><input class="form-check-input" type="checkbox" name="regen_api" value="1" id="ra"><label class="form-check-label" for="ra">新しいトークンを発行する</label></div>
+    {% if api_token %}<div class="form-check"><input class="form-check-input" type="checkbox" name="clear_api" value="1" id="ca"><label class="form-check-label" for="ca">トークンを削除してAPIを無効にする</label></div>{% endif %}
+  </div>
+  <button class="btn btn-primary">保存</button>
+</form>
+{% if cfg.DEMO_MODE %}
+<form method="post" action="{{ url('/admin/demo-reset') }}" class="mt-4" data-confirm="デモデータを初期状態に戻します">{{ m.csrf_field() }}<button class="btn btn-outline-danger">デモデータを今すぐリセット</button></form>
+{% endif %}
+{% endblock %}

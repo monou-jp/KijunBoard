@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}確認依頼{% endblock %}
+{% block content %}
+{% import "_macros.html" as m with context %}
+<div class="page-head"><h1 class="page-title">確認依頼</h1>
+  <div class="d-flex gap-2">
+    <div class="btn-group btn-group-sm"><a class="btn btn-outline-secondary {% if scope == 'mine' %}active{% endif %}" href="?scope=mine&st={{ st }}">自分あて</a><a class="btn btn-outline-secondary {% if scope == 'all' %}active{% endif %}" href="?scope=all&st={{ st }}">全員</a></div>
+    <div class="btn-group btn-group-sm"><a class="btn btn-outline-secondary {% if st == 'open' %}active{% endif %}" href="?scope={{ scope }}&st=open">未完了</a><a class="btn btn-outline-secondary {% if st == 'all' %}active{% endif %}" href="?scope={{ scope }}&st=all">すべて</a></div>
+    {% if user.can('editor') %}<a class="btn btn-sm btn-primary" href="{{ url('/tasks/new') }}">＋新規</a>{% endif %}
+  </div></div>
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0 table-responsive-stack">
+  <thead><tr><th>状態</th><th>件名</th><th>施設基準</th><th>担当</th><th>期限</th></tr></thead>
+  <tbody>{% for t in rows %}
+  <tr data-href="{{ url('/tasks/%d' % t.id) }}"><td><span class="badge text-bg-{{ 'success' if t.status == '完了' else ('info' if t.status == '提出済' else 'light border') }}">{{ t.status }}</span></td>
+    <td><a href="{{ url('/tasks/%d' % t.id) }}">{{ t.title }}</a></td><td data-label="施設基準" class="small">{{ t.filing.name if t.filing else '' }}</td>
+    <td data-label="担当">{{ t.assignee.name if t.assignee else '' }}</td><td data-label="期限">{{ t.due|d }} {% if t.status != '完了' %}{{ m.due_badge(t.due) }}{% endif %}</td></tr>
+  {% else %}<tr><td colspan="5" class="small-muted p-3">ありません</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% endblock %}

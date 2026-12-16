@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}マスタ{% endblock %}
+{% block content %}
+{% import "_macros.html" as m with context %}
+<div class="page-head"><h1 class="page-title">マスタ</h1></div>
+<p class="small-muted">選択肢の追加・名称変更・無効化ができます（使用中の値を壊さないよう、削除ではなく無効化します）。</p>
+<div class="row g-3">
+{% for kind, label in kinds %}
+<div class="col-lg-6" id="{{ kind }}"><div class="card h-100"><div class="card-header">{{ label }}</div>
+  <ul class="list-group list-group-flush">{% for x in data[kind] %}
+    <li class="list-group-item py-1"><form method="post" class="d-flex gap-1 align-items-center">{{ m.csrf_field() }}<input type="hidden" name="id" value="{{ x.id }}"><input type="hidden" name="kind" value="{{ kind }}">
+      <input name="sort" value="{{ x.sort }}" class="form-control form-control-sm" style="width:4em"><input name="label" value="{{ x.label }}" class="form-control form-control-sm {{ '' if x.active else 'text-decoration-line-through' }}">
+      <button name="act" value="rename" class="btn btn-sm btn-outline-secondary">保存</button><button name="act" value="toggle" class="btn btn-sm btn-link">{{ '無効化' if x.active else '有効化' }}</button></form></li>
+  {% endfor %}</ul>
+  <div class="card-body"><form method="post" class="d-flex gap-1">{{ m.csrf_field() }}<input type="hidden" name="kind" value="{{ kind }}"><input name="label" class="form-control form-control-sm" placeholder="追加"><button name="act" value="add" class="btn btn-sm btn-outline-primary">追加</button></form></div>
+</div></div>
+{% endfor %}
+<div class="col-12" id="checklist"><div class="card"><div class="card-header">定例報告チェックリストのひな形</div>
+  <ul class="list-group list-group-flush">{% for c in checklist %}
+    <li class="list-group-item d-flex justify-content-between align-items-center">{{ c.sort }}. {{ c.title }} {{ m.sample(c.is_sample) }}<form method="post">{{ m.csrf_field() }}<input type="hidden" name="id" value="{{ c.id }}"><button name="act" value="checklist_del" class="btn btn-sm btn-link text-danger">削除</button></form></li>
+  {% endfor %}</ul>
+  <div class="card-body"><form method="post" class="d-flex gap-1">{{ m.csrf_field() }}<input name="sort" class="form-control form-control-sm" style="width:5em" placeholder="順"><input name="label" class="form-control form-control-sm" placeholder="項目を追加"><button name="act" value="checklist_add" class="btn btn-sm btn-outline-primary">追加</button></form></div>
+</div></div>
+</div>
+{% endblock %}

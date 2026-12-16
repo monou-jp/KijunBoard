@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{{ c.year }}年 定例報告{% endblock %}
+{% block content %}
+{% import "_macros.html" as m with context %}
+<div class="page-head"><div><div class="small-muted"><a href="{{ url('/report') }}">定例報告</a></div><h1 class="page-title">{{ c.year }}年 定例報告</h1></div>
+  <a class="btn btn-sm btn-outline-secondary" href="{{ url('/print/report/%d' % c.year) }}" target="_blank"><i class="bi bi-printer"></i> 印刷</a></div>
+<form method="post">{{ m.csrf_field() }}
+<div class="card mb-3"><div class="card-body row g-2">
+  <div class="col-md-3"><label class="form-label">期限</label><input type="date" name="due" class="form-control" value="{{ m.iso(c.due) }}" {% if not user.can('editor') %}disabled{% endif %}></div>
+  <div class="col-md-3"><label class="form-label">提出日</label><input type="date" name="submitted_on" class="form-control" value="{{ m.iso(c.submitted_on) }}" {% if not user.can('editor') %}disabled{% endif %}></div>
+  <div class="col-md-6"><label class="form-label">メモ</label><input name="note" class="form-control" value="{{ c.note }}" {% if not user.can('editor') %}disabled{% endif %}></div>
+</div></div>
+<div class="card mb-3"><div class="card-header">準備チェックリスト</div><div class="table-responsive"><table class="table mb-0">
+  <thead><tr><th>済</th><th>項目</th><th>担当</th><th>メモ</th></tr></thead>
+  <tbody>{% for it in items %}<tr>
+    <td><input type="checkbox" class="form-check-input" name="done_{{ it.id }}" value="1" {% if it.done %}checked{% endif %} {% if not user.can('editor') %}disabled{% endif %}></td>
+    <td>{{ it.title }}{% if it.done_at %}<div class="small-muted">{{ it.done_at|dt }}</div>{% endif %}</td>
+    <td style="min-width:150px">{{ m.user_select('assignee_%d' % it.id, users, it.assignee_id, '—') }}</td>
+    <td><input name="note_{{ it.id }}" class="form-control form-control-sm" value="{{ it.note }}"></td></tr>{% endfor %}
+  {% if user.can('editor') %}<tr><td></td><td colspan="3"><input name="new_item" class="form-control form-control-sm" placeholder="項目を追加（この年だけ）"></td></tr>{% endif %}
+  </tbody></table></div></div>
+{% if user.can('editor') %}<button class="btn btn-primary mb-4">保存</button>{% endif %}
+</form>
+<div class="card"><div class="card-header">算定中の施設基準の現況（報告前の確認用）</div><div class="table-responsive"><table class="table table-sm mb-0">
+  <thead><tr><th>状態</th><th>施設基準</th><th>受理番号</th><th>気になる点</th></tr></thead>
+  <tbody>{% for fl, s, reasons in filings %}<tr><td>{{ m.st(s) }}</td><td><a href="{{ url('/filings/%d' % fl.id) }}">{{ fl.name }}</a></td><td>{{ fl.receipt_no }}</td><td class="small">{{ reasons|join('／') }}</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}エラー{% endblock %}
+{% block content %}
+<div class="alert alert-danger mt-3"><div class="fw-bold">{{ err.status_line }}</div><div>{{ err.body }}</div></div>
+<button type="button" class="btn btn-outline-secondary" data-back>戻る</button> <a href="{{ url('/') }}" class="btn btn-outline-primary">ダッシュボード</a>
+{% endblock %}
+{% block bare %}
+<div class="alert alert-danger mt-3"><div class="fw-bold">{{ err.status_line }}</div><div>{{ err.body }}</div></div>
+<a href="{{ url('/login') }}" class="btn btn-primary">ログイン</a>
+{% endblock %}

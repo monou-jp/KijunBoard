@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% block title %}{{ fl.name }}{% endblock %}
+{% block content %}
+{% import "_macros.html" as m with context %}
+<div class="page-head">
+  <div>
+    <div class="small-muted"><a href="{{ url('/filings') }}">施設基準台帳</a> ／ {{ fl.category }}</div>
+    <h1 class="page-title">{{ fl.name }} {{ m.st(st) }} {% if fl.status != '算定中' %}<span class="badge text-bg-secondary">{{ fl.status }}</span>{% endif %}</h1>
+  </div>
+  <div class="d-flex flex-wrap gap-2 no-print">
+    {% if user.can('editor') %}
+    <form method="post" action="{{ url('/filings/%d/refresh' % fl.id) }}">{{ m.csrf_field() }}<button class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-repeat"></i> 再判定</button></form>
+    <a class="btn btn-sm btn-outline-secondary" href="{{ url('/filings/%d/edit' % fl.id) }}"><i class="bi bi-pencil"></i> 編集</a>
+    {% endif %}
+    <a class="btn btn-sm btn-outline-secondary" href="{{ url('/print/filing/%d' % fl.id) }}" target="_blank"><i class="bi bi-printer"></i> 個票印刷</a>
+    <a class="btn btn-sm btn-outline-secondary" href="{{ url('/export/evidence/%d' % fl.id) }}"><i class="bi bi-file-zip"></i> 根拠資料ZIP</a>
+  </div>
+</div>
+
+{% if newer %}
+<div class="alert alert-info">
+  <i class="bi bi-info-circle"></i> この施設基準には新しい版のテンプレートがあります。
+  {% for t in newer %}<div class="mt-1"><b>{{ t.edition.name }}</b>（{{ t.edition.valid_from|d }}〜） <a href="{{ url('/templates/%d' % t.id) }}">要件を見る</a>
+    {% if user.can('approver') %}
+    <form method="post" action="{{ url('/filings/%d/switch' % fl.id) }}" class="d-inline" data-confirm="要件を「{{ t.edition.name }}」版に切り替えます。旧版の判定履歴は残ります。">{{ m.csrf_field() }}<input type="hidden" name="template_id" value="{{ t.id }}"><button class="btn btn-sm btn-primary ms-2">この版に切り替える</button></form>
+    {% endif %}</div>{% endfor %}
+</div>
+{% endif %}
+
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="card mb-3"><div class="card-header">基本情報</div><div class="card-body small">
+      <dl class="row mb-0">
+        <dt class="col-5">受理番号</dt><dd class="col-7">{{ fl.receipt_no or '—' }}</dd>
+        <dt class="col-5">届出日</dt><dd class="col-7">{{ fl.filed_date|d or '—' }}</dd>
+        <dt class="col-5">算定開始日</dt><dd class="col-7">{{ fl.start_date|d or '—' }}</dd>
+        {% if fl.end_date %}<dt class="col-5">算定終了日</dt><dd class="col-7">{{ fl.end_date|d }}</dd>{% endif %}
+        <dt class="col-5">担当者</dt><dd class="col-7">{{ fl.owner.name if fl.owner else '—' }}</dd>
+        <dt class="col-5">対象</dt><dd class="col-7">{{ fl.ward or '—' }}</dd>
+        <dt class="col-5">適用版</dt><dd class="col-7"><a href="{{ url('/templates/%d' % fl.template_id) }}">{{ fl.template.edition.name }}</a> {{ m.sample(fl.template.is_sample) }}</dd>
+        {% if fl.transitional_deadline %}<dt class="col-5">経過措置期限</dt><dd class="col-7">{{ fl.transitional_deadline|d }} {{ m.due_badge(fl.transitional_deadline) }}<div>{{ fl.transitional_note }}</div></dd>{% endif %}
+      </dl>
+      {% if fl.note %}<hr><div class="pre">{{ fl.note }}</div>{% endif %}
+    </div></div>
+    <div class="card mb-3"><div class="card-header"><i class="bi bi-journal-arrow-right"></i> 引継ぎメモ</div><div class="card-body small pre">{{ fl.handover_note or '（未記入）何を・いつ・どこで確認するかを書いておくと、担当交代のときに困りません。' }}</div></div>
+    {% if reasons %}<div class="card mb-3 border-warning"><div class="card-header">気になる点</div><div class="card-body"><ul class="reason-list">{% for r in reasons %}<li>{{ r }}</li>{% endfor %}</ul></div></div>{% endif %}
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card mb-3">
+      <div class="card-header d-flex justify-content-between">要件と充足状況 <span class="small-muted fw-normal">{{ fl.template.edition.name }}</span></div>
+      <div class="table-responsive"><table class="table table-hover mb-0 table-responsive-stack">
+        <thead><tr><th>状態</th><th>要件</th><th>判定根拠</th><th>次回期限</th><th>確認担当</th></tr></thead>
+        <tbody>
+        {% for fr in reqs %}
+        <tr class="row-{{ fr.status }}" data-href="{{ url('/freqs/%d' % fr.id) }}">
+          <td>{{ m.st(fr.status) }}</td>
+          <td><a href="{{ url('/freqs/%d' % fr.id) }}" class="fw-semibold">{{ fr.req.title }}</a><div class="small-muted">{{ fr.req.kind_label }}{% if fr.req.kind in ['posting','record','other'] %}・担当者確認{% else %}・自動判定{% endif %}{% set ne = fr.evidences.count() %}{% if ne %}・資料{{ ne }}件{% endif %}</div></td>
+          <td data-label="判定根拠" class="small">{{ fr.status_reason }}</td>
+          <td data-label="次回期限" class="small">{% if fr.next_due %}{{ fr.next_due|d }}<br>{{ m.due_badge(fr.next_due) }}{% endif %}</td>
+          <td data-label="確認担当" class="small">{{ fr.assignee.name if fr.assignee else '' }}</td>
+        </tr>
+        {% else %}<tr><td colspan="5" class="small-muted p-3">要件がありません。<a href="{{ url('/templates/%d' % fl.template_id) }}">テンプレート</a>に要件を追加してください。</td></tr>{% endfor %}
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="card mb-3" id="assign"><div class="card-header d-flex justify-content-between">配置職員（専従・専任など）<a href="{{ url('/staff') }}" class="small fw-normal">職員台帳で配置を登録</a></div>
+      <ul class="list-group list-group-flush">
+        {% for a in assigns %}
+        <li class="list-group-item d-flex justify-content-between align-items-center {% if not a.active_on(today) or a.staff.status != '在職' %}text-muted{% endif %}">
+          <div><span class="badge text-bg-light border">{{ a.role }}</span> <a href="{{ url('/staff/%d' % a.staff_id) }}">{{ a.staff.name }}</a> <span class="small-muted">{{ a.staff.job_type }}・{{ a.staff.dept }}</span>
+            {% if a.staff.status != '在職' %}<span class="badge text-bg-danger">{{ a.staff.status }}</span>{% endif %}
+            <div class="small-muted">{{ a.start|d }}〜{{ a.end|d }} {% if a.end %}{{ m.due_badge(a.end) }}{% endif %}</div></div>
+        </li>
+        {% else %}<li class="list-group-item small-muted">配置登録はありません</li>{% endfor %}
+      </ul>
+    </div>
+
+    {% if alerts %}
+    <div class="card mb-3 border-warning"><div class="card-header">変更届の確認アラート</div>
+      <ul class="list-group list-group-flush">{% for a in alerts %}
+        <li class="list-group-item small"><span class="badge text-bg-{{ 'warning' if a.state in ['未確認','変更届要'] else 'light border' }}">{{ a.state }}</span> {{ a.created_at|dt }} {{ a.detail }}{% if a.decision_note %}<div class="small-muted">判断: {{ a.decision_note }}（{{ a.decided_by.name if a.decided_by else '' }}）</div>{% endif %}</li>
+      {% endfor %}</ul>
+    </div>
+    {% endif %}
+
+    <div class="card mb-3" id="docs"><div class="card-header">届出書類・受理通知の控え</div>
+      <ul class="list-group list-group-flush">
+        {% for d in docs %}
+        <li class="list-group-item d-flex justify-content-between align-items-center">
+          <div><span class="badge text-bg-light border">{{ d.kind }}</span> <a href="{{ url('/documents/%d/download' % d.id) }}">{{ d.title }}</a> <span class="small-muted">{{ d.doc_date|d }}</span>{% if d.note %}<div class="small-muted">{{ d.note }}</div>{% endif %}</div>
+          {% if user.can('approver') %}<form method="post" action="{{ url('/documents/%d/delete' % d.id) }}" data-confirm="削除しますか？">{{ m.csrf_field() }}<button class="btn btn-sm btn-link text-danger">削除</button></form>{% endif %}
+        </li>
+        {% else %}<li class="list-group-item small-muted">保管されている書類はありません</li>{% endfor %}
+      </ul>
+      {% if user.can('editor') %}
+      <div class="card-body border-top no-print">
+        <form method="post" action="{{ url('/filings/%d/documents' % fl.id) }}" enctype="multipart/form-data" class="row g-2">{{ m.csrf_field() }}
+          <div class="col-sm-3">{{ m.select('kind', doc_kinds, '', none) }}</div>
+          <div class="col-sm-5"><input name="title" class="form-control" placeholder="書類名（空欄でファイル名）"></div>
+          <div class="col-sm-4"><input type="date" name="doc_date" class="form-control"></div>
+          <div class="col-sm-9"><input type="file" name="file" class="form-control" required></div>
+          <div class="col-sm-3"><button class="btn btn-outline-primary w-100">保管</button></div>
+        </form>
+      </div>{% endif %}
+    </div>
+
+    <div class="card mb-3" id="deadlines"><div class="card-header">期限（経過措置・期限付き要件・提出予定など）</div>
+      <ul class="list-group list-group-flush">
+        {% for d in deadlines %}
+        <li class="list-group-item d-flex justify-content-between align-items-center {% if d.done %}text-muted text-decoration-line-through{% endif %}">
+          <div>{{ d.title }} <span class="small-muted">{{ d.due|d }}</span> {% if not d.done %}{{ m.due_badge(d.due) }}{% endif %}</div>
+          {% if user.can('editor') %}<form method="post" action="{{ url('/deadlines/%d/toggle' % d.id) }}">{{ m.csrf_field() }}<button class="btn btn-sm btn-outline-secondary">{{ '戻す' if d.done else '完了' }}</button></form>{% endif %}
+        </li>
+        {% else %}<li class="list-group-item small-muted">登録なし</li>{% endfor %}
+      </ul>
+      {% if user.can('editor') %}
+      <div class="card-body border-top no-print"><form method="post" action="{{ url('/filings/%d/deadlines' % fl.id) }}" class="row g-2">{{ m.csrf_field() }}
+        <div class="col-sm-6"><input name="title" class="form-control" placeholder="期限の内容" required></div>
+        <div class="col-sm-4"><input type="date" name="due" class="form-control" required></div>
+        <div class="col-sm-2"><button class="btn btn-outline-primary w-100">追加</button></div>
+      </form></div>{% endif %}
+    </div>
+
+    <div class="card mb-3"><div class="card-header d-flex justify-content-between">確認依頼 {% if user.can('editor') %}<a class="small fw-normal" href="{{ url('/tasks/new?filing=%d' % fl.id) }}">＋依頼を作成</a>{% endif %}</div>
+      <ul class="list-group list-group-flush">{% for t in tasks %}
+        <li class="list-group-item small"><span class="badge text-bg-light border">{{ t.status }}</span> <a href="{{ url('/tasks/%d' % t.id) }}">{{ t.title }}</a> <span class="small-muted">{{ t.assignee.name if t.assignee else '' }} {{ t.due|d }}</span></li>
+      {% else %}<li class="list-group-item small-muted">なし</li>{% endfor %}</ul>
+    </div>
+
+    {% if findings %}
+    <div class="card mb-3"><div class="card-header">適時調査等の指摘事項</div>
+      <ul class="list-group list-group-flush">{% for x in findings %}
+        <li class="list-group-item small"><span class="badge text-bg-light border">{{ x.status }}</span> {{ x.content }} <a href="{{ url('/inspections/%d' % x.inspection_id) }}">（{{ x.inspection.title }}）</a></li>
+      {% endfor %}</ul></div>
+    {% endif %}
+
+    {% if archived %}
+    <div class="card mb-3"><div class="card-header">旧版の要件（判定履歴を保存）</div>
+      <ul class="list-group list-group-flush">{% for fr in archived %}
+        <li class="list-group-item small"><a href="{{ url('/freqs/%d' % fr.id) }}">{{ fr.req.title }}</a> <span class="small-muted">{{ fr.req.template.edition.name }}・判定履歴{{ fr.judgments.count() }}件・{{ fr.archived_at|dt }}に切替</span></li>
+      {% endfor %}</ul></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

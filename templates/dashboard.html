@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}ダッシュボード{% endblock %}
+{% block content %}
+{% import "_macros.html" as m with context %}
+<div class="page-head">
+  <div><h1 class="page-title">ダッシュボード</h1><div class="small-muted">{{ today|d }} 時点・算定中の施設基準 {{ rows|length }}件</div></div>
+  <div class="no-print d-flex gap-2"><a class="btn btn-sm btn-outline-secondary" href="{{ url('/print/ledger') }}"><i class="bi bi-printer"></i> 台帳印刷</a></div>
+</div>
+<div class="row g-2 mb-3">
+  <div class="col-6 col-md-3"><a class="kpi ok" href="{{ url('/filings?st=ok') }}"><div class="n">{{ counts.ok }}</div><div class="l">充足</div></a></div>
+  <div class="col-6 col-md-3"><a class="kpi warn" href="{{ url('/filings?st=warn') }}"><div class="n">{{ counts.warn + counts.unknown }}</div><div class="l">要注意（期限間近・確認待ち）</div></a></div>
+  <div class="col-6 col-md-3"><a class="kpi ng" href="{{ url('/filings?st=ng') }}"><div class="n">{{ counts.ng }}</div><div class="l">不足</div></a></div>
+  <div class="col-6 col-md-3"><a class="kpi" href="{{ url('/tasks') }}"><div class="n">{{ open_tasks }}</div><div class="l">未完了の確認依頼{% if findings %}／指摘対応中 {{ findings }}{% endif %}</div></a></div>
+</div>
+
+{% if alerts %}
+<div class="alert alert-warning">
+  <div class="fw-bold mb-1"><i class="bi bi-exclamation-triangle"></i> 専従・専任者の異動等による変更届の確認（{{ alerts|length }}件）</div>
+  <ul class="mb-1">{% for a in alerts[:5] %}<li><a href="{{ url('/filings/%d' % a.filing_id) }}">{{ a.filing.name }}</a>：{{ a.detail }} <span class="badge text-bg-light border">{{ a.state }}</span></li>{% endfor %}</ul>
+  <a href="{{ url('/alerts') }}">アラート一覧へ</a>
+</div>
+{% endif %}
+
+<div class="row g-3">
+  <div class="col-xl-7">
+    <div class="card">
+      <div class="card-header">施設基準ごとの状況</div>
+      <div class="table-responsive"><table class="table table-hover mb-0 table-responsive-stack">
+        <thead><tr><th>状態</th><th>施設基準</th><th>気になる点</th></tr></thead>
+        <tbody>
+        {% for fl, s, reasons in rows %}
+          <tr class="row-{{ s }}" data-href="{{ url('/filings/%d' % fl.id) }}">
+            <td>{{ m.st(s) }}</td>
+            <td><a href="{{ url('/filings/%d' % fl.id) }}" class="fw-semibold">{{ fl.name }}</a><div class="small-muted">{{ fl.category }}</div></td>
+            <td>{% if reasons %}<ul class="reason-list">{% for r in reasons[:3] %}<li>{{ r }}</li>{% endfor %}{% if reasons|length > 3 %}<li>ほか{{ reasons|length - 3 }}件</li>{% endif %}</ul>{% else %}<span class="small-muted">—</span>{% endif %}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="3" class="text-center p-4 small-muted">施設基準が登録されていません。<a href="{{ url('/filings/new') }}">台帳に登録する</a></td></tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+  <div class="col-xl-5">
+    <div class="card mb-3">
+      <div class="card-header">期限（近い順）</div>
+      <ul class="list-group list-group-flush list-due">
+        {% for d, title, fl, link in due %}
+        <li class="list-group-item d-flex gap-2 align-items-start">
+          {{ m.due_badge(d) }}
+          <div><a href="{{ url(link) }}">{{ title }}</a><div class="small-muted">{{ d|d }}{% if fl %}・{{ fl.name }}{% endif %}</div></div>
+        </li>
+        {% else %}<li class="list-group-item small-muted">直近の期限はありません</li>{% endfor %}
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-header">自分あての確認依頼</div>
+      <ul class="list-group list-group-flush">
+        {% for t in my_tasks %}
+        <li class="list-group-item"><a href="{{ url('/tasks/%d' % t.id) }}">{{ t.title }}</a>
+          <div class="small-muted">{{ t.status }}{% if t.due %}・期限 {{ t.due|d }} {{ m.due_badge(t.due) }}{% endif %}</div></li>
+        {% else %}<li class="list-group-item small-muted">ありません</li>{% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}バックアップ{% endblock %}
+{% block content %}
+{% import "_macros.html" as m with context %}
+<div class="page-head"><h1 class="page-title">バックアップと復元</h1>
+  <form method="post" action="{{ url('/admin/backup/create') }}">{{ m.csrf_field() }}<button class="btn btn-primary btn-sm"><i class="bi bi-hdd"></i> 今すぐバックアップ</button></form></div>
+<p class="small-muted">データベースと添付ファイルを1つのZIPにまとめます。定期実行は <code>python manage.py backup</code> をタスクスケジューラ／cron に登録してください（README参照）。院外への持ち出し・別媒体への保管は院内規程に従ってください。</p>
+<div class="card mb-4"><div class="table-responsive"><table class="table mb-0">
+  <thead><tr><th>ファイル</th><th>サイズ</th><th>作成日時</th><th></th></tr></thead>
+  <tbody>{% for name, size, ts in rows %}<tr><td class="font-monospace small">{{ name }}</td><td>{{ (size / 1024)|round(1) }} KB</td><td>{{ ts|dt }}</td><td><a href="{{ url('/admin/backup/download/' + name) }}" class="btn btn-sm btn-outline-secondary">ダウンロード</a></td></tr>
+  {% else %}<tr><td colspan="4" class="small-muted">バックアップはまだありません</td></tr>{% endfor %}</tbody></table></div></div>
+<div class="card mb-4"><div class="card-header">未参照の添付ファイルの整理</div><div class="card-body">
+  <p class="small-muted mb-2">根拠資料・届出書類の記録を削除しても、バックアップとの整合のため添付ファイルの実体は残しています。どの記録からも参照されていないファイルをまとめて削除できます（削除前に自動でバックアップします）。</p>
+  {% if orphans %}
+  <form method="post" action="{{ url('/admin/uploads/cleanup') }}" class="row g-2 align-items-end">{{ m.csrf_field() }}
+    <div class="col-md-5"><div>未参照ファイル: <strong>{{ orphans }}件</strong>（{{ (orphan_size / 1024 / 1024)|round(1) }} MB）</div></div>
+    <div class="col-md-4"><label class="form-label">確認のため「削除」と入力</label><input name="confirm" class="form-control"></div>
+    <div class="col-md-3"><button class="btn btn-outline-danger w-100">未参照ファイルを削除</button></div>
+  </form>
+  {% else %}<div class="small-muted">未参照のファイルはありません。</div>{% endif %}
+</div></div>
+<div class="card border-danger"><div class="card-header text-danger">復元</div><div class="card-body">
+  {% if cfg.DEMO_MODE %}<div class="small-muted">デモモードでは復元できません。</div>{% else %}
+  <form method="post" action="{{ url('/admin/backup/restore') }}" enctype="multipart/form-data" class="row g-2">{{ m.csrf_field() }}
+    <div class="col-md-6"><label class="form-label">サーバ上のバックアップから</label><select name="name" class="form-select"><option value="">選択しない</option>{% for name, size, ts in rows %}<option>{{ name }}</option>{% endfor %}</select></div>
+    <div class="col-md-6"><label class="form-label">またはZIPをアップロード</label><input type="file" name="file" accept=".zip" class="form-control"></div>
+    <div class="col-md-6"><label class="form-label">確認のため「復元」と入力</label><input name="confirm" class="form-control"></div>
+    <div class="col-12"><div class="help mb-2">現在のデータは復元前に自動でバックアップされます。復元後は全員が再ログインになります。</div><button class="btn btn-danger">復元する</button></div>
+  </form>{% endif %}
+</div></div>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}ユーザー{% endblock %}
+{% block content %}
+{% import "_macros.html" as m with context %}
+<div class="page-head"><h1 class="page-title">{{ 'ユーザーの編集' if u else 'ユーザーの追加' }}</h1></div>
+<form method="post" class="card card-body" style="max-width:640px">{{ m.csrf_field() }}
+  <div class="row g-3">
+    <div class="col-md-6"><label class="form-label">ユーザー名</label><input name="username" class="form-control" value="{{ u.username if u else '' }}" {% if u %}disabled{% else %}required{% endif %}></div>
+    <div class="col-md-6"><label class="form-label">氏名</label><input name="name" class="form-control" value="{{ u.name if u else '' }}" required></div>
+    <div class="col-md-6"><label class="form-label">部署</label><input name="dept" list="depts" class="form-control" value="{{ u.dept if u else '' }}"><datalist id="depts">{% for d in depts %}<option value="{{ d }}">{% endfor %}</datalist></div>
+    <div class="col-md-6"><label class="form-label">権限</label><select name="role" class="form-select">{% for r, l in ROLES %}<option value="{{ r }}" {% if u and u.role == r %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="col-md-6"><label class="form-label">{{ 'パスワードをリセット（空欄で変更しない）' if u else '初期パスワード' }}</label><input type="password" name="password" class="form-control" autocomplete="new-password" {% if not u %}required{% endif %}><div class="help">次回ログイン時に変更を求めます</div></div>
+    {% if u %}<div class="col-md-6 d-flex align-items-end"><div class="form-check"><input class="form-check-input" type="checkbox" name="active" value="1" id="ac" {% if u.active %}checked{% endif %}><label class="form-check-label" for="ac">有効（退職者は無効にする。削除はしない）</label></div></div>{% endif %}
+  </div>
+  {% if not u %}<input type="hidden" name="active" value="1">{% endif %}
+  <div class="mt-3"><button class="btn btn-primary">保存</button></div>
+</form>
+{% endblock %}

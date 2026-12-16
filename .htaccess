@@ -1,0 +1,35 @@
+# KijunBoard — CGI実行設定（レンタルサーバ等の Apache 用）
+#
+# 重要: data/ には DB・添付ファイル・バックアップ（職員の個人情報を含む）が保存されます。
+# 可能であれば環境変数 KB_DATA_DIR で公開ディレクトリの外に置いてください。
+# 下記の設定では static/ と index.cgi 以外へのアクセスはすべて拒否します。
+
+Options +ExecCGI -Indexes
+AddHandler cgi-script .cgi
+DirectoryIndex index.cgi
+
+# ソース・設定・データ類を直接取得させない（mod_rewrite が無い環境向けの保険）
+<FilesMatch "(\.(py|pyc|sqlite3|sqlite3-wal|sqlite3-shm|zip|csv|md|txt|json|toml|cfg|ini|log|sh|bat|yml|yaml)|^LICENSE.*|^Dockerfile|^\..*)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+
+    # data/ templates/ などアプリ内部のディレクトリは 404
+    RewriteRule ^(data|templates|tests|docs|sample_csv|__pycache__|\.git|\.github)(/|$) - [R=404,L]
+
+    # 静的ファイル（CSS/JS/フォント）と index.cgi 本体はそのまま
+    RewriteRule ^static/ - [L]
+    RewriteRule ^index\.cgi(/|$) - [L]
+
+    # それ以外のリクエストはすべて index.cgi に渡す
+    RewriteRule ^(.*)$ index.cgi/$1 [L,QSA]
+</IfModule>

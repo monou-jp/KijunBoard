@@ -1,0 +1,38 @@
+# プルリクエスト本文の CLA 同意チェックボックスが選択されているかを確認する。
+# （外部サービスやシークレットを使わない簡易チェック。同意の記録はプルリクエスト本文として残る）
+name: CLA
+
+on:
+  pull_request_target:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  pull-requests: read
+
+jobs:
+  cla:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check CLA agreement in PR description
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const assoc = pr.author_association;
+            const user = pr.user.login;
+            // リポジトリ所有者・ボットは対象外
+            if (assoc === "OWNER" || pr.user.type === "Bot" || user.endsWith("[bot]")) {
+              core.info(`Skipped for ${user} (${assoc})`);
+              return;
+            }
+            const body = pr.body || "";
+            const agreed = /^\s*[-*]\s*\[[xX]\]\s*私は\s*CLA\.md\s*の内容を読み/m.test(body)
+                        || /^\s*[-*]\s*\[[xX]\]\s*.*I have read CLA\.md and I agree/m.test(body);
+            if (!agreed) {
+              core.setFailed(
+                "CLA への同意が確認できません。プルリクエスト本文の CLA チェックボックスにチェックを入れてください。\n" +
+                "Please check the CLA checkbox in the pull request description (see CLA.md)."
+              );
+            } else {
+              core.info(`CLA agreed by ${user}`);
+            }

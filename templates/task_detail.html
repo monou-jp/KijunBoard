@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{{ t.title }}{% endblock %}
+{% block content %}
+{% import "_macros.html" as m with context %}
+<div class="page-head"><div><div class="small-muted"><a href="{{ url('/tasks') }}">確認依頼</a>{% if t.filing %} ／ <a href="{{ url('/filings/%d' % t.filing_id) }}">{{ t.filing.name }}</a>{% endif %}</div>
+<h1 class="page-title">{{ t.title }} <span class="badge text-bg-light border fs-6">{{ t.status }}</span></h1></div></div>
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card mb-3"><div class="card-body">
+      <dl class="row small mb-2"><dt class="col-3">依頼者</dt><dd class="col-9">{{ t.requester.name if t.requester else '' }}（{{ t.created_at|dt }}）</dd>
+        <dt class="col-3">依頼先</dt><dd class="col-9">{{ t.assignee.name if t.assignee else '未設定' }}</dd>
+        <dt class="col-3">期限</dt><dd class="col-9">{{ t.due|d }} {% if t.status != '完了' %}{{ m.due_badge(t.due) }}{% endif %}</dd>
+        {% if t.freq %}<dt class="col-3">対象要件</dt><dd class="col-9"><a href="{{ url('/freqs/%d' % t.freq_id) }}">{{ t.freq.req.title }}</a> {{ m.st(t.freq.status) }}</dd>{% endif %}</dl>
+      <div class="pre border-top pt-2">{{ t.body }}</div>
+    </div></div>
+    {% if t.response %}<div class="card mb-3"><div class="card-header">やりとり</div><div class="card-body pre small">{{ t.response }}</div></div>{% endif %}
+    {% if user.can('editor') or t.assignee_id == user.id %}
+    <div class="card"><div class="card-header">対応を記録</div><div class="card-body">
+      <form method="post">{{ m.csrf_field() }}
+        <div class="row g-2"><div class="col-md-4"><select name="status" class="form-select">{% for s in statuses %}{% if user.can('editor') or s not in ['完了','差戻し'] %}<option {% if s == t.status %}selected{% endif %}>{{ s }}</option>{% endif %}{% endfor %}</select></div>
+        <div class="col-md-8"><input name="response" class="form-control" placeholder="コメント"></div></div>
+        <button class="btn btn-primary mt-2">更新</button>
+      </form>
+    </div></div>{% endif %}
+  </div>
+  <div class="col-lg-5">
+    {% if t.freq and t.freq.active and (user.can('editor') or t.assignee_id == user.id) %}
+    <div class="card"><div class="card-header">根拠資料を提出</div><div class="card-body">
+      {% if t.freq.req.evidence_hint %}<div class="small mb-2">必要な資料: {{ t.freq.req.evidence_hint }}</div>{% endif %}
+      <form method="post" action="{{ url('/freqs/%d/evidence' % t.freq_id) }}" enctype="multipart/form-data" class="row g-2">{{ m.csrf_field() }}
+        <input type="hidden" name="back" value="/tasks/{{ t.id }}">
+        <div class="col-12"><input name="title" class="form-control" placeholder="資料名"></div>
+        <div class="col-6">{{ m.select('kind', ev_kinds, '', '種類') }}</div>
+        <div class="col-6"><input type="date" name="doc_date" class="form-control"></div>
+        <div class="col-12"><input type="file" name="file" class="form-control" accept="image/*,.pdf,.xlsx,.xls,.docx,.doc,.csv"></div>
+        <div class="col-12"><button class="btn btn-outline-primary">提出</button></div>
+      </form>
+      <div class="mt-3 small"><b>登録済み</b><ul class="mb-0">{% for e in t.freq.evidences %}<li>{{ e.title }} <span class="small-muted">{{ e.created_at|dt }}</span></li>{% else %}<li class="small-muted">なし</li>{% endfor %}</ul></div>
+    </div></div>{% endif %}
+  </div>
+</div>
+{% endblock %}

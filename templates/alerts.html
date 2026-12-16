@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}変更届アラート{% endblock %}
+{% block content %}
+{% import "_macros.html" as m with context %}
+<div class="page-head"><h1 class="page-title">変更届アラート</h1>
+  <div class="btn-group btn-group-sm"><a class="btn btn-outline-secondary {% if st == 'open' %}active{% endif %}" href="?st=open">未解決</a><a class="btn btn-outline-secondary {% if st == 'all' %}active{% endif %}" href="?st=all">すべて</a></div></div>
+<p class="small-muted">専従・専任・配置職員の退職・休職・異動・配置終了を登録すると発生します。変更届の要否を承認者が判断して記録します。</p>
+{% for a in rows %}
+<div class="card mb-2 {% if a.state in ['未確認','変更届要'] %}border-warning{% endif %}"><div class="card-body">
+  <div class="d-flex flex-wrap justify-content-between gap-2">
+    <div><span class="badge text-bg-{{ 'warning' if a.state in ['未確認','変更届要'] else 'light border' }}">{{ a.state }}</span>
+      <a href="{{ url('/filings/%d' % a.filing_id) }}" class="fw-semibold">{{ a.filing.name }}</a> ／ <a href="{{ url('/staff/%d' % a.staff_id) }}">{{ a.staff.name }}</a>（{{ a.event }}{% if a.event_date %} {{ a.event_date|d }}{% endif %}）
+      <div class="small mt-1">{{ a.detail }}</div>
+      {% if a.decided_by %}<div class="small-muted">判断: {{ a.decision_note }}（{{ a.decided_by.name }} {{ a.decided_at|dt }}）</div>{% endif %}
+    </div>
+    <div class="small-muted">{{ a.created_at|dt }}</div>
+  </div>
+  {% if user.can('approver') and a.state in ['未確認','変更届要'] %}
+  <form method="post" action="{{ url('/alerts/%d' % a.id) }}" class="row g-2 mt-2">{{ m.csrf_field() }}
+    <div class="col-md-3"><select name="state" class="form-select form-select-sm">{% for s in states %}<option {% if s == a.state %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></div>
+    <div class="col-md-5"><input name="decision_note" class="form-control form-control-sm" placeholder="判断の理由・対応" value="{{ a.decision_note }}"></div>
+    <div class="col-md-2"><input type="date" name="due" class="form-control form-control-sm" title="変更届の提出期限"></div>
+    <div class="col-md-2"><button class="btn btn-sm btn-primary w-100">記録</button></div>
+    <div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" name="make_deadline" value="1" id="md{{ a.id }}"><label class="form-check-label small" for="md{{ a.id }}">「変更届要」の場合、提出期限を施設基準の期限に登録する</label></div></div>
+  </form>
+  {% endif %}
+</div></div>
+{% else %}<div class="card card-body small-muted">アラートはありません</div>{% endfor %}
+{% endblock %}

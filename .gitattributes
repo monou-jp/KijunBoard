@@ -1,0 +1,21 @@
+# 改行コードは LF に統一（Windows で編集しても CGI のシバン行が壊れないように）
+* text=auto eol=lf
+
+*.cgi   text eol=lf
+*.sh    text eol=lf
+*.bat   text eol=crlf
+*.cmd   text eol=crlf
+*.ps1   text eol=crlf
+# Excel で開くサンプルCSVは CRLF のまま
+sample_csv/*.csv text eol=crlf
+
+# バイナリ
+*.woff  binary
+*.woff2 binary
+*.png   binary
+*.jpg   binary
+*.pdf   binary
+*.zip   binary
+
+# 同梱ライブラリは差分表示・言語統計から除外
+static/vendor/** linguist-vendored -diff

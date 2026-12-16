@@ -1,0 +1,11 @@
+{% extends "print/_base.html" %}
+{% set title = "施設基準 届出台帳" %}
+{% block body %}
+<h1>施設基準 届出台帳</h1>
+<div class="sign"><div>担当</div><div>課長</div><div>事務長</div></div>
+<table>
+  <thead><tr><th>No</th><th>名称</th><th>区分</th><th>受理番号</th><th>届出日</th><th>算定開始日</th><th>状態</th><th>判定</th><th>担当</th><th>気になる点</th></tr></thead>
+  <tbody>{% for fl, s, reasons in rows %}<tr><td>{{ loop.index }}</td><td>{{ fl.name }}</td><td>{{ fl.category }}</td><td>{{ fl.receipt_no }}</td><td>{{ fl.filed_date|d }}</td><td>{{ fl.start_date|d }}</td><td>{{ fl.status }}</td>
+    <td class="st st-{{ s }}">{{ ST[s] }}</td><td>{{ fl.owner.name if fl.owner else '' }}</td><td class="muted">{{ reasons|join('／') }}</td></tr>{% endfor %}</tbody>
+</table>
+{% endblock %}

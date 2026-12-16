@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}監査ログ{% endblock %}
+{% block content %}
+<div class="page-head"><h1 class="page-title">監査ログ</h1><a class="btn btn-sm btn-outline-secondary" href="{{ url('/csv/export/audit') }}">CSV出力</a></div>
+<form class="row g-2 mb-3">
+  <div class="col-md-2"><input name="user" value="{{ qs.user or '' }}" class="form-control" placeholder="ユーザー"></div>
+  <div class="col-md-2"><select name="action" class="form-select"><option value="">すべての操作</option>{% for a in actions %}<option {% if qs.action == a %}selected{% endif %}>{{ a }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><input name="target" value="{{ qs.target or '' }}" class="form-control" placeholder="対象（staff 等）"></div>
+  <div class="col-md-2"><input type="date" name="from" value="{{ qs['from'] or '' }}" class="form-control"></div>
+  <div class="col-md-2"><input type="date" name="to" value="{{ qs.to or '' }}" class="form-control"></div>
+  <div class="col-md-2"><button class="btn btn-outline-primary w-100">検索</button></div>
+</form>
+<div class="small-muted mb-1">{{ total }}件</div>
+<div class="card"><div class="table-responsive"><table class="table table-sm mb-0">
+  <thead><tr><th>日時</th><th>ユーザー</th><th>操作</th><th>対象</th><th>内容</th><th>IP</th></tr></thead>
+  <tbody>{% for a in rows %}<tr><td class="small text-nowrap">{{ a.ts|dt }}</td><td>{{ a.username }}</td><td><span class="badge text-bg-{{ 'info' if a.action == 'view' else ('danger' if a.action in ['delete','login_failed','restore'] else 'light border') }}">{{ a.action }}</span></td>
+    <td class="small">{{ a.target }}{% if a.target_id %}#{{ a.target_id }}{% endif %}</td><td class="small" style="max-width:420px;word-break:break-all">{{ a.detail[:300] }}</td><td class="small">{{ a.ip }}</td></tr>{% endfor %}</tbody>
+</table></div></div>
+<nav class="mt-2 d-flex gap-2">{% if page > 1 %}<a class="btn btn-sm btn-outline-secondary" href="?page={{ page - 1 }}&user={{ qs.user or '' }}&action={{ qs.action or '' }}&target={{ qs.target or '' }}">前へ</a>{% endif %}{% if page * 100 < total %}<a class="btn btn-sm btn-outline-secondary" href="?page={{ page + 1 }}&user={{ qs.user or '' }}&action={{ qs.action or '' }}&target={{ qs.target or '' }}">次へ</a>{% endif %}</nav>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}実績値{% endblock %}
+{% block content %}
+{% import "_macros.html" as m with context %}
+<div class="page-head"><h1 class="page-title">実績値</h1><a class="btn btn-sm btn-outline-secondary" href="{{ url('/csv') }}"><i class="bi bi-upload"></i> CSVで取込</a></div>
+<p class="small-muted">平均在院日数など、要件になる実績値を月次で入力します。要件テンプレートの基準値と比べて、基準割れが近づくと要注意になります。</p>
+<div class="row g-3">
+{% for mt, vals, rules, s, chart in rows %}
+  <div class="col-md-6 col-xl-4"><a href="{{ url('/metrics/%d' % mt.id) }}" class="card h-100 text-decoration-none text-reset"><div class="card-body">
+    <div class="d-flex justify-content-between align-items-start"><div><div class="fw-semibold">{{ mt.name }}</div><div class="small-muted font-monospace">{{ mt.code }}</div></div>{% if s %}{{ m.st(s) }}{% endif %}</div>
+    {% if vals %}<div class="fs-4 fw-bold mt-1">{{ vals[-1].value }}<span class="fs-6 fw-normal">{{ mt.unit }}</span> <span class="small-muted fs-6">{{ vals[-1].ym }}</span></div>{% endif %}
+    {{ chart }}
+    <div class="small-muted">{% for fr, p in rules %}{{ fr.filing.name }}：基準 {{ p.get('op') }} {{ p.get('threshold') }}{% if not loop.last %}／{% endif %}{% else %}参照している要件なし{% endfor %}</div>
+  </div></a></div>
+{% else %}<div class="col-12 small-muted">指標が登録されていません</div>{% endfor %}
+</div>
+{% if user.can('editor') %}
+<div class="card mt-4"><div class="card-header">指標を追加</div><div class="card-body"><form method="post" action="{{ url('/metrics/new') }}" class="row g-2">{{ m.csrf_field() }}
+  <div class="col-md-3"><input name="code" class="form-control font-monospace" placeholder="コード（例: ALOS）" required></div>
+  <div class="col-md-5"><input name="name" class="form-control" placeholder="名称" required></div>
+  <div class="col-md-2"><input name="unit" class="form-control" placeholder="単位"></div>
+  <div class="col-md-2"><button class="btn btn-outline-primary w-100">追加</button></div></form></div></div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,7 @@
+{% macro st(s) %}<span class="st st-{{ s }}">{{ ST.get(s, s) }}</span>{% endmacro %}
+{% macro csrf_field() %}<input type="hidden" name="_csrf" value="{{ csrf }}">{% endmacro %}
+{% macro sample(flag) %}{% if flag %}<span class="sample-flag" title="動作確認用のサンプル。告示・通知で確認して修正してください">サンプル</span>{% endif %}{% endmacro %}
+{% macro iso(v) %}{{ v.strftime('%Y-%m-%d') if v else '' }}{% endmacro %}
+{% macro due_badge(d) %}{% set n = d|days_left %}{% if n is none %}{% elif n < 0 %}<span class="badge text-bg-danger">{{ -n }}日超過</span>{% elif n <= 30 %}<span class="badge text-bg-warning">あと{{ n }}日</span>{% else %}<span class="badge text-bg-light border">あと{{ n }}日</span>{% endif %}{% endmacro %}
+{% macro select(name, options, value, empty='') %}<select name="{{ name }}" class="form-select">{% if empty is not none %}<option value="">{{ empty }}</option>{% endif %}{% for o in options %}<option {% if o == value %}selected{% endif %}>{{ o }}</option>{% endfor %}</select>{% endmacro %}
+{% macro user_select(name, users, value, empty='（未設定）') %}<select name="{{ name }}" class="form-select"><option value="">{{ empty }}</option>{% for u in users %}<option value="{{ u.id }}" {% if u.id == value %}selected{% endif %}>{{ u.name }}{% if u.dept %}（{{ u.dept }}）{% endif %}</option>{% endfor %}</select>{% endmacro %}

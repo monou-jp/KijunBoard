@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}職員・資格・配置{% endblock %}
+{% block content %}
+{% import "_macros.html" as m with context %}
+<div class="page-head">
+  <h1 class="page-title">職員・資格・配置</h1>
+  <div class="d-flex gap-2 no-print">
+    <a class="btn btn-sm btn-outline-secondary" href="{{ url('/print/staff') }}" target="_blank"><i class="bi bi-printer"></i> 配置一覧</a>
+    {% if user.can('editor') %}<a class="btn btn-sm btn-primary" href="{{ url('/staff/new') }}"><i class="bi bi-plus-lg"></i> 職員を追加</a>{% endif %}
+  </div>
+</div>
+<p class="small-muted">施設基準の専従・専任・資格要件の判定に必要な範囲だけを管理する簡易台帳です（人事システムの代わりではありません）。閲覧は監査ログに記録されます。</p>
+<form class="row g-2 mb-3">
+  <div class="col-sm-4"><input name="kw" value="{{ kw }}" class="form-control" placeholder="氏名・かな・職員番号"></div>
+  <div class="col-sm-3">{{ m.select('dept', depts, dept, 'すべての部署') }}</div>
+  <div class="col-sm-3"><select name="st" class="form-select">{% for s in statuses %}<option {% if st == s %}selected{% endif %}>{{ s }}</option>{% endfor %}<option value="all" {% if st == 'all' %}selected{% endif %}>すべて</option></select></div>
+  <div class="col-sm-2"><button class="btn btn-outline-primary w-100">検索</button></div>
+</form>
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0 table-responsive-stack">
+  <thead><tr><th>職員番号</th><th>氏名</th><th>部署</th><th>職種</th><th>資格</th><th>配置</th><th>状態</th></tr></thead>
+  <tbody>{% for s in rows %}
+  <tr data-href="{{ url('/staff/%d' % s.id) }}"><td class="font-monospace small">{{ s.code }}</td><td><a href="{{ url('/staff/%d' % s.id) }}">{{ s.name }}</a> <span class="small-muted">{{ '' if s.fulltime else '非常勤' }}</span></td>
+    <td data-label="部署">{{ s.dept }}</td><td data-label="職種">{{ s.job_type }}</td>
+    <td data-label="資格" class="small">{% for q in s.quals %}<span class="badge text-bg-light border me-1">{{ q.name }}</span>{% endfor %}</td>
+    <td data-label="配置" class="small">{% for a in s.assignments %}{% if a.active_on(today) %}<div>{{ a.role }}：{{ a.filing.name }}</div>{% endif %}{% endfor %}</td>
+    <td>{% if s.status != '在職' %}<span class="badge text-bg-danger">{{ s.status }}</span>{% else %}{{ s.status }}{% endif %}</td></tr>
+  {% else %}<tr><td colspan="7" class="small-muted p-3">該当なし</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% endblock %}

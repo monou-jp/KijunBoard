@@ -1,0 +1,9 @@
+{% extends "print/_base.html" %}
+{% set title = "専従・専任等 配置一覧" %}
+{% block body %}
+<h1>専従・専任等 配置一覧</h1>
+<p class="muted">算定中の施設基準に配置登録されている職員（{{ today|d }} 時点）。個人情報を含みます。取扱いに注意してください。</p>
+<table><thead><tr><th>施設基準</th><th>区分</th><th>氏名</th><th>職種</th><th>部署</th><th>常勤</th><th>資格</th><th>状態</th><th>配置期間</th></tr></thead>
+<tbody>{% for a in rows %}<tr><td>{{ a.filing.name }}</td><td>{{ a.role }}</td><td>{{ a.staff.name }}</td><td>{{ a.staff.job_type }}</td><td>{{ a.staff.dept }}</td><td>{{ '常勤' if a.staff.fulltime else '非常勤' }}</td>
+  <td>{% for q in a.staff.quals %}{{ q.name }}{% if not loop.last %}、{% endif %}{% endfor %}</td><td>{{ a.staff.status }}</td><td>{{ a.start|d }}〜{{ a.end|d }}</td></tr>{% endfor %}</tbody></table>
+{% endblock %}

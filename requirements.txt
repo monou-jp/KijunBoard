@@ -1,0 +1,5 @@
+# KijunBoard の依存ライブラリ（Python 3.10 以上）
+bottle>=0.13,<0.14
+peewee>=3.17,<4
+Jinja2>=3.1,<4
+waitress>=3.0

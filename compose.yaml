@@ -1,0 +1,25 @@
+# KijunBoard — Docker Compose 設定例
+#   docker compose up -d        → http://localhost:8080/
+#
+# お試し（デモデータ入り）で起動する場合は、下の KB_DEMO を "1" にしてください。
+# 本番運用では KB_DEMO は必ず "0"（デモモードは全データを定期的に消去します）。
+services:
+  kijunboard:
+    build: .
+    image: kijunboard:latest
+    restart: unless-stopped
+    ports:
+      # 院内LANの他端末から使う場合は "8080:8080"。このPCからだけなら "127.0.0.1:8080:8080"
+      - "8080:8080"
+    environment:
+      KB_DEMO: "0"
+      KB_SESSION_HOURS: "8"
+      KB_MAX_UPLOAD_MB: "30"
+      # HTTPS のリバースプロキシ配下で使う場合
+      # KB_COOKIE_SECURE: "1"
+      # KB_TRUST_PROXY: "1"
+    volumes:
+      - kijunboard-data:/data
+
+volumes:
+  kijunboard-data:

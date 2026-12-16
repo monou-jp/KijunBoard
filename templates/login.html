@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}ログイン{% endblock %}
+{% block bare %}
+<div class="row justify-content-center"><div class="col-sm-9 col-md-6 col-lg-4">
+  <div class="text-center my-4">
+    <div class="fs-3 fw-bold" style="color:var(--kb-brand)">{{ cfg.APP_NAME }}</div>
+    <div class="small-muted">施設基準・届出管理システム</div>
+    <div class="mt-1">{{ hospital_name }}</div>
+  </div>
+  <div class="card shadow-sm"><div class="card-body">
+    {% if error %}<div class="alert alert-danger py-2">{{ error }}</div>{% endif %}
+    <form method="post" action="{{ url('/login') }}">
+      <input type="hidden" name="next" value="{{ next }}">
+      <div class="mb-3"><label class="form-label">ユーザー名</label><input name="username" class="form-control" autocomplete="username" required autofocus></div>
+      <div class="mb-3"><label class="form-label">パスワード</label><input name="password" type="password" class="form-control" autocomplete="current-password" required></div>
+      <button class="btn btn-primary w-100">ログイン</button>
+    </form>
+  </div></div>
+  {% if login_banner %}<div class="alert alert-info small mt-3">{{ login_banner }}</div>{% endif %}
+  {% if cfg.DEMO_MODE %}
+  <div class="card mt-3"><div class="card-body small">
+    <div class="fw-bold mb-1">デモアカウント（パスワード共通: <code>demo-pass-2026</code>）</div>
+    <table class="table table-sm mb-0">
+      <tr><td><code>admin</code></td><td>システム管理者</td></tr>
+      <tr><td><code>iji</code></td><td>医事課 施設基準担当</td></tr>
+      <tr><td><code>jimucho</code></td><td>承認・管理職（事務長）</td></tr>
+      <tr><td><code>kango</code> / <code>anzen</code></td><td>資料提出（看護部・医療安全）</td></tr>
+      <tr><td><code>viewer</code></td><td>閲覧のみ</td></tr>
+    </table>
+  </div></div>
+  {% endif %}
+</div></div>
+{% endblock %}

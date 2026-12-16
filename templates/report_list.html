@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}定例報告{% endblock %}
+{% block content %}
+{% import "_macros.html" as m with context %}
+<div class="page-head"><h1 class="page-title">定例報告</h1></div>
+<p class="small-muted">年1回の定例報告の準備チェックリストと進捗を管理します。チェック項目のひな形は「マスタ」で病院ごとに編集できます。期限・様式は毎年、地方厚生局の案内で確認してください。</p>
+<div class="card mb-3"><div class="table-responsive"><table class="table table-hover mb-0">
+  <thead><tr><th>年</th><th>期限</th><th>進捗</th><th>提出日</th></tr></thead>
+  <tbody>{% for c in cycles %}{% set d, n = stats[c.id] %}
+  <tr data-href="{{ url('/report/%d' % c.year) }}"><td><a href="{{ url('/report/%d' % c.year) }}" class="fw-semibold">{{ c.year }}年</a></td><td>{{ c.due|d }} {% if not c.submitted_on %}{{ m.due_badge(c.due) }}{% endif %}</td>
+    <td style="min-width:160px"><div class="progress" role="progressbar"><div class="progress-bar {% if d == n %}bg-success{% endif %}" style="width:{{ (d * 100 / n) if n else 0 }}%">{{ d }}/{{ n }}</div></div></td>
+    <td>{{ c.submitted_on|d or '未提出' }}</td></tr>
+  {% else %}<tr><td colspan="4" class="small-muted p-3">まだありません</td></tr>{% endfor %}</tbody></table></div></div>
+{% if user.can('editor') %}
+<form method="post" action="{{ url('/report/new') }}" class="card card-body d-flex flex-row flex-wrap gap-2 align-items-end" style="max-width:640px">{{ m.csrf_field() }}
+  <div><label class="form-label">年</label><input type="number" name="year" value="{{ this_year }}" class="form-control"></div>
+  <div><label class="form-label">期限（空欄で初期設定値）</label><input type="date" name="due" class="form-control"></div>
+  <button class="btn btn-primary">チェックリストを作成</button>
+</form>{% endif %}
+{% endblock %}

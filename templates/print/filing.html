@@ -1,0 +1,27 @@
+{% extends "print/_base.html" %}
+{% block body %}
+<h1>{{ title }}</h1>
+{% for p in packs %}
+<div class="{{ 'pagebreak' if not loop.first else '' }}">
+<h2>{{ p.fl.name }}　<span class="st st-{{ p.st }}">［{{ ST[p.st] }}］</span></h2>
+<table>
+  <tr><th>区分</th><td>{{ p.fl.category }}</td><th>受理番号</th><td>{{ p.fl.receipt_no }}</td></tr>
+  <tr><th>届出日</th><td>{{ p.fl.filed_date|d }}</td><th>算定開始日</th><td>{{ p.fl.start_date|d }}</td></tr>
+  <tr><th>担当者</th><td>{{ p.fl.owner.name if p.fl.owner else '' }}</td><th>適用版</th><td>{{ p.fl.template.edition.name }}{% if p.fl.template.is_sample %} <span class="sample">サンプル</span>{% endif %}</td></tr>
+  {% if p.fl.transitional_deadline %}<tr><th>経過措置</th><td colspan="3">{{ p.fl.transitional_deadline|d }}まで　{{ p.fl.transitional_note }}</td></tr>{% endif %}
+  {% if p.fl.handover_note %}<tr><th>引継ぎ</th><td colspan="3" style="white-space:pre-wrap">{{ p.fl.handover_note }}</td></tr>{% endif %}
+</table>
+<h3>要件・充足状況・根拠資料</h3>
+<table>
+  <thead><tr><th style="width:22%">要件</th><th style="width:7%">判定</th><th>判定根拠</th><th style="width:30%">根拠資料</th></tr></thead>
+  <tbody>{% for fr in p.reqs %}<tr><td>{{ fr.req.title }}<div class="muted">{{ fr.req.kind_label }}</div></td><td class="st st-{{ fr.status }}">{{ ST[fr.status] }}</td>
+    <td>{{ fr.status_reason }}{% if fr.next_due %}<div class="muted">次回期限 {{ fr.next_due|d }}</div>{% endif %}</td>
+    <td>{% for e in fr.evidences %}<div>・{{ e.title }}{% if e.doc_date %}（{{ e.doc_date|d }}）{% endif %}{% if not e.stored_name %} [紙]{% endif %}</div>{% else %}<span class="muted">{{ fr.req.evidence_hint or '—' }}（未登録）</span>{% endfor %}</td></tr>{% endfor %}</tbody>
+</table>
+{% if p.assigns %}<h3>配置職員</h3><table><thead><tr><th>区分</th><th>氏名</th><th>職種</th><th>部署</th><th>資格</th><th>期間</th></tr></thead><tbody>
+  {% for a in p.assigns %}<tr><td>{{ a.role }}</td><td>{{ a.staff.name }}{% if a.staff.status != '在職' %}（{{ a.staff.status }}）{% endif %}</td><td>{{ a.staff.job_type }}</td><td>{{ a.staff.dept }}</td><td>{% for q in a.staff.quals %}{{ q.name }}{% if not loop.last %}、{% endif %}{% endfor %}</td><td>{{ a.start|d }}〜{{ a.end|d }}</td></tr>{% endfor %}</tbody></table>{% endif %}
+{% if p.docs %}<h3>届出書類の控え</h3><table><tbody>{% for d in p.docs %}<tr><td>{{ d.kind }}</td><td>{{ d.title }}</td><td>{{ d.doc_date|d }}</td></tr>{% endfor %}</tbody></table>{% endif %}
+{% if p.findings %}<h3>過去の指摘事項</h3><table><tbody>{% for x in p.findings %}<tr><td>{{ x.inspection.title }}</td><td>{{ x.content }}</td><td>{{ x.status }}</td><td>{{ x.response }}</td></tr>{% endfor %}</tbody></table>{% endif %}
+</div>
+{% endfor %}
+{% endblock %}

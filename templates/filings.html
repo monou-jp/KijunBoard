@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}施設基準台帳{% endblock %}
+{% block content %}
+{% import "_macros.html" as m with context %}
+<div class="page-head">
+  <h1 class="page-title">施設基準台帳</h1>
+  <div class="d-flex gap-2 no-print">
+    <a class="btn btn-sm btn-outline-secondary" href="{{ url('/print/ledger') }}"><i class="bi bi-printer"></i> 印刷</a>
+    <a class="btn btn-sm btn-outline-secondary" href="{{ url('/csv/export/filings') }}"><i class="bi bi-download"></i> CSV</a>
+    {% if user.can('editor') %}<a class="btn btn-sm btn-primary" href="{{ url('/filings/new') }}"><i class="bi bi-plus-lg"></i> 登録</a>{% endif %}
+  </div>
+</div>
+<form class="row g-2 mb-3 no-print">
+  <div class="col-sm-4"><input name="kw" value="{{ kw }}" class="form-control" placeholder="名称・受理番号で検索"></div>
+  <div class="col-sm-3">{{ m.select('cat', cats, cat, 'すべての区分') }}</div>
+  <div class="col-sm-3"><select name="st" class="form-select"><option value="">すべての状態</option>{% for k in ['ok','warn','ng','off'] %}<option value="{{ k }}" {% if st == k %}selected{% endif %}>{{ ST[k] }}</option>{% endfor %}</select></div>
+  <div class="col-sm-2"><button class="btn btn-outline-primary w-100">絞り込み</button></div>
+</form>
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0 table-responsive-stack">
+  <thead><tr><th>状態</th><th>名称</th><th>区分</th><th>受理番号</th><th>算定開始日</th><th>担当</th><th>適用版</th></tr></thead>
+  <tbody>
+  {% for fl, s, reasons in rows %}
+  <tr class="row-{{ s }}" data-href="{{ url('/filings/%d' % fl.id) }}">
+    <td>{{ m.st(s) }}</td>
+    <td data-label="名称"><a href="{{ url('/filings/%d' % fl.id) }}" class="fw-semibold">{{ fl.name }}</a>{% if fl.status != '算定中' %} <span class="badge text-bg-secondary">{{ fl.status }}</span>{% endif %}
+      {% if reasons %}<div class="small-muted">{{ reasons[0] }}{% if reasons|length > 1 %} ほか{{ reasons|length - 1 }}件{% endif %}</div>{% endif %}</td>
+    <td data-label="区分" class="small">{{ fl.category }}</td>
+    <td data-label="受理番号">{{ fl.receipt_no }}</td>
+    <td data-label="算定開始日">{{ fl.start_date|d }}</td>
+    <td data-label="担当">{{ fl.owner.name if fl.owner else '' }}</td>
+    <td data-label="適用版" class="small">{{ fl.template.edition.name }}</td>
+  </tr>
+  {% else %}<tr><td colspan="7" class="text-center p-4 small-muted">該当なし</td></tr>{% endfor %}
+  </tbody>
+</table></div></div>
+{% endblock %}

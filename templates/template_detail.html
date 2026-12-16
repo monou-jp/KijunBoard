@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}{{ t.name }}{% endblock %}
+{% block content %}
+{% import "_macros.html" as m with context %}
+<div class="page-head">
+  <div><div class="small-muted"><a href="{{ url('/templates?edition=%d' % t.edition_id) }}">{{ t.edition.name }}</a> ／ <span class="font-monospace">{{ t.code }}</span></div>
+  <h1 class="page-title">{{ t.name }} {{ m.sample(t.is_sample) }}</h1></div>
+  {% if user.can('editor') %}<div class="d-flex gap-2 no-print">
+    <a class="btn btn-sm btn-outline-secondary" href="{{ url('/templates/%d/edit' % t.id) }}">編集</a>
+    <a class="btn btn-sm btn-primary" href="{{ url('/templates/%d/reqs/new' % t.id) }}"><i class="bi bi-plus-lg"></i> 要件を追加</a>
+  </div>{% endif %}
+</div>
+{% if t.description %}<div class="card card-body mb-3 small pre">{{ t.description }}</div>{% endif %}
+{% if t.source_note %}<div class="small mb-3"><b>根拠:</b> {{ t.source_note }}</div>{% endif %}
+<div class="card mb-3"><div class="card-header">要件</div><div class="table-responsive"><table class="table mb-0 table-responsive-stack">
+  <thead><tr><th>順</th><th>種別</th><th>要件</th><th>判定パラメータ</th><th>周期</th><th>根拠資料</th>{% if user.can('editor') %}<th></th>{% endif %}</tr></thead>
+  <tbody>{% for r in reqs %}
+  <tr><td>{{ r.sort }}</td><td class="small">{{ r.kind_label }}</td><td><b>{{ r.title }}</b>{% if r.description %}<div class="small-muted">{{ r.description }}</div>{% endif %}</td>
+    <td class="small font-monospace">{% for k, v in r.p.items() %}{{ k }}={{ v }}<br>{% endfor %}</td>
+    <td class="small">{{ (r.cycle_months|string + 'か月') if r.cycle_months else '—' }}</td>
+    <td class="small">{{ r.evidence_hint }}{% if r.evidence_required %} <span class="badge text-bg-light border">必須</span>{% endif %}</td>
+    {% if user.can('editor') %}<td class="text-nowrap"><a href="{{ url('/reqtpl/%d/edit' % r.id) }}" class="btn btn-sm btn-outline-secondary">編集</a>
+      <form method="post" action="{{ url('/reqtpl/%d/delete' % r.id) }}" class="d-inline" data-confirm="この要件を削除しますか？">{{ m.csrf_field() }}<button class="btn btn-sm btn-link text-danger">削除</button></form></td>{% endif %}</tr>
+  {% else %}<tr><td colspan="7" class="small-muted">要件がありません</td></tr>{% endfor %}</tbody>
+</table></div></div>
+<div class="row g-3">
+  <div class="col-md-6"><div class="card"><div class="card-header">このテンプレートを使っている届出</div><ul class="list-group list-group-flush">
+    {% for fl in filings %}<li class="list-group-item"><a href="{{ url('/filings/%d' % fl.id) }}">{{ fl.name }}</a></li>{% else %}<li class="list-group-item small-muted">なし</li>{% endfor %}</ul></div></div>
+  <div class="col-md-6"><div class="card"><div class="card-header">版の履歴</div><ul class="list-group list-group-flush">
+    {% for n in newer %}<li class="list-group-item">新: <a href="{{ url('/templates/%d' % n.id) }}">{{ n.edition.name }}</a></li>{% endfor %}
+    <li class="list-group-item fw-bold">現: {{ t.edition.name }}</li>
+    {% for h in history %}<li class="list-group-item">旧: <a href="{{ url('/templates/%d' % h.id) }}">{{ h.edition.name }}</a></li>{% endfor %}
+  </ul>
+  {% if user.can('editor') %}<div class="card-body border-top">
+    <form method="post" action="{{ url('/templates/%d/clone' % t.id) }}" class="d-flex gap-2">{{ m.csrf_field() }}
+      <select name="edition_id" class="form-select form-select-sm">{% for e in eds %}{% if e.id != t.edition_id %}<option value="{{ e.id }}">{{ e.name }}</option>{% endif %}{% endfor %}</select>
+      <button class="btn btn-sm btn-outline-primary text-nowrap">この版へ複製</button></form>
+  </div>{% endif %}
+  </div></div>
+</div>
+{% if user.can('admin') and not filings %}
+<form method="post" action="{{ url('/templates/%d/delete' % t.id) }}" class="mt-4" data-confirm="テンプレートを削除しますか？">{{ m.csrf_field() }}<button class="btn btn-sm btn-outline-danger">テンプレートを削除</button></form>
+{% endif %}
+{% endblock %}

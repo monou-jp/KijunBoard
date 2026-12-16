@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: セキュリティ上の問題（脆弱性）の報告 / Security vulnerability
+    url: https://github.com/monou-jp/KijunBoard/security/advisories/new
+    about: 脆弱性は公開の Issue ではなく、こちらから非公開で報告してください。
+  - name: 商用ライセンスのお問い合わせ / Commercial license
+    url: https://github.com/monou-jp/KijunBoard/blob/main/COMMERCIAL_LICENSE.md
+    about: AGPL-3.0 以外の条件での利用をご希望の場合

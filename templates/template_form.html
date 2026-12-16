@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}テンプレート{% endblock %}
+{% block content %}
+{% import "_macros.html" as m with context %}
+<div class="page-head"><h1 class="page-title">{{ '施設基準テンプレートの編集' if t else '施設基準テンプレートの追加' }}</h1></div>
+<form method="post" class="card card-body">{{ m.csrf_field() }}
+  <div class="row g-3">
+    {% if not t %}<div class="col-md-6"><label class="form-label">版</label><select name="edition_id" class="form-select">{% for e in eds %}<option value="{{ e.id }}" {% if ed_id and e.id|string == ed_id %}selected{% endif %}>{{ e.name }}</option>{% endfor %}</select></div>{% endif %}
+    <div class="col-md-6"><label class="form-label">コード</label><input name="code" class="form-control font-monospace" value="{{ t.code if t else '' }}" required><div class="help">版をまたいで同じ施設基準を識別する、病院独自のコード（例: SAFETY-1）</div></div>
+    <div class="col-md-8"><label class="form-label">施設基準名</label><input name="name" class="form-control" value="{{ t.name if t else '' }}" required></div>
+    <div class="col-md-4"><label class="form-label">区分</label>{{ m.select('category', cats, t.category if t else '', '') }}</div>
+    <div class="col-12"><label class="form-label">説明</label><textarea name="description" rows="3" class="form-control">{{ t.description if t else '' }}</textarea></div>
+    <div class="col-12"><label class="form-label">根拠（告示・通知・様式番号など）</label><textarea name="source_note" rows="2" class="form-control">{{ t.source_note if t else '' }}</textarea></div>
+    {% if t %}<div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" name="is_sample" value="1" id="smp" {% if t.is_sample %}checked{% endif %}><label class="form-check-label" for="smp">サンプル扱い（告示・通知で確認済みになったら外す）</label></div></div>{% endif %}
+  </div>
+  <div class="mt-3"><button class="btn btn-primary">保存</button></div>
+</form>
+{% endblock %}

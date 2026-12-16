@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}適時調査・指摘{% endblock %}
+{% block content %}
+{% import "_macros.html" as m with context %}
+<div class="page-head"><h1 class="page-title">適時調査・指摘事項</h1>
+  <div class="d-flex gap-2"><a class="btn btn-sm btn-outline-secondary" href="{{ url('/print/inspection') }}" target="_blank"><i class="bi bi-printer"></i> 調査用 個票一括印刷</a>
+  <a class="btn btn-sm btn-outline-secondary" href="{{ url('/export/evidence') }}"><i class="bi bi-file-zip"></i> 根拠資料一括ZIP</a></div></div>
+{% if open_f %}<div class="card mb-3 border-warning"><div class="card-header">対応中の指摘（{{ open_f|length }}件）</div><ul class="list-group list-group-flush">
+  {% for x in open_f %}<li class="list-group-item small"><span class="badge text-bg-warning">{{ x.status }}</span> {{ x.content }} <span class="small-muted">{{ x.filing.name if x.filing else '' }}・期限 {{ x.due|d }}</span> <a href="{{ url('/inspections/%d' % x.inspection_id) }}">開く</a></li>{% endfor %}</ul></div>{% endif %}
+<div class="card mb-3"><div class="table-responsive"><table class="table table-hover mb-0">
+  <thead><tr><th>実施日</th><th>件名</th><th>種別</th><th>指摘</th></tr></thead>
+  <tbody>{% for i in rows %}<tr data-href="{{ url('/inspections/%d' % i.id) }}"><td>{{ i.held_on|d }}</td><td><a href="{{ url('/inspections/%d' % i.id) }}">{{ i.title }}</a></td><td>{{ i.kind }}</td><td>{{ i.findings.count() }}</td></tr>
+  {% else %}<tr><td colspan="4" class="small-muted p-3">記録なし</td></tr>{% endfor %}</tbody></table></div></div>
+{% if user.can('editor') %}
+<form method="post" action="{{ url('/inspections/new') }}" class="card card-body row g-2 flex-row mx-0">{{ m.csrf_field() }}
+  <div class="col-md-5"><input name="title" class="form-control" placeholder="件名（例: 令和○年度 適時調査）" required></div>
+  <div class="col-md-3"><input type="date" name="held_on" class="form-control"></div>
+  <div class="col-md-2"><select name="kind" class="form-select"><option>適時調査</option><option>個別指導</option><option>院内監査</option><option>その他</option></select></div>
+  <div class="col-md-2"><button class="btn btn-primary w-100">追加</button></div>
+</form>{% endif %}
+{% endblock %}

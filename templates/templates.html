@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}要件テンプレート{% endblock %}
+{% block content %}
+{% import "_macros.html" as m with context %}
+<div class="page-head">
+  <h1 class="page-title">要件テンプレート</h1>
+  <div class="d-flex gap-2 no-print">
+    <form class="d-flex gap-2"><select name="edition" class="form-select form-select-sm" data-autosubmit>{% for e in eds %}<option value="{{ e.id }}" {% if ed and e.id == ed.id %}selected{% endif %}>{{ e.name }}{% if e.is_current %}（適用中）{% endif %}</option>{% endfor %}</select></form>
+    {% if user.can('editor') and ed %}<a class="btn btn-sm btn-primary text-nowrap" href="{{ url('/templates/new?edition=%d' % ed.id) }}"><i class="bi bi-plus-lg"></i> 追加</a>{% endif %}
+  </div>
+</div>
+<p class="small-muted">施設基準ごとに「どの要件を・どう判定するか」を定義します。制度の数値は判定パラメータとして病院側で編集できます。{% if ed and ed.is_sample %}<br><span class="sample-flag">サンプル</span> この版の内容は動作確認用の例です。告示・通知で確認して修正してから使ってください。{% endif %}</p>
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0">
+  <thead><tr><th>コード</th><th>施設基準</th><th>区分</th><th>要件数</th><th>使用中の届出</th></tr></thead>
+  <tbody>{% for t in tpls %}
+  <tr data-href="{{ url('/templates/%d' % t.id) }}"><td class="small font-monospace">{{ t.code }}</td><td><a href="{{ url('/templates/%d' % t.id) }}">{{ t.name }}</a> {{ m.sample(t.is_sample) }}</td><td class="small">{{ t.category }}</td><td>{{ t.requirements.count() }}</td><td>{{ used[t.id] }}</td></tr>
+  {% else %}<tr><td colspan="5" class="small-muted p-3">テンプレートがありません</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% endblock %}

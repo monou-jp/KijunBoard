@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{{ i.title }}{% endblock %}
+{% block content %}
+{% import "_macros.html" as m with context %}
+<div class="page-head"><div><div class="small-muted"><a href="{{ url('/inspections') }}">適時調査・指摘</a></div><h1 class="page-title">{{ i.title }}</h1><div class="small-muted">{{ i.kind }}・{{ i.held_on|d }}</div></div></div>
+{% if i.note %}<div class="card card-body mb-3 small pre">{{ i.note }}</div>{% endif %}
+{% for x in findings %}
+<div class="card mb-2"><div class="card-body">
+  <div class="d-flex justify-content-between flex-wrap gap-2"><div><span class="badge text-bg-{{ 'success' if x.status in ['改善済','報告済'] else 'warning' }}">{{ x.status }}</span> <span class="badge text-bg-light border">{{ x.severity }}</span> {% if x.filing %}<a href="{{ url('/filings/%d' % x.filing_id) }}">{{ x.filing.name }}</a>{% endif %}</div><div class="small-muted">更新 {{ x.updated_at|dt }}</div></div>
+  <div class="mt-2 pre">{{ x.content }}</div>
+  {% if user.can('editor') %}
+  <form method="post" action="{{ url('/findings/%d' % x.id) }}" class="row g-2 mt-1">{{ m.csrf_field() }}
+    <div class="col-12"><textarea name="response" rows="2" class="form-control" placeholder="改善対応の内容">{{ x.response }}</textarea></div>
+    <div class="col-md-4"><select name="status" class="form-select">{% for s in statuses %}<option {% if s == x.status %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></div>
+    <div class="col-md-4"><input type="date" name="due" class="form-control" value="{{ m.iso(x.due) }}" title="対応期限"></div>
+    <div class="col-md-4"><button class="btn btn-outline-primary w-100">更新</button></div>
+  </form>{% elif x.response %}<div class="small mt-2"><b>対応:</b> {{ x.response }}</div>{% endif %}
+</div></div>
+{% else %}<div class="small-muted mb-3">指摘事項はありません</div>{% endfor %}
+{% if user.can('editor') %}
+<div class="card mt-3"><div class="card-header">指摘事項を追加</div><div class="card-body"><form method="post" action="{{ url('/inspections/%d/findings' % i.id) }}" class="row g-2">{{ m.csrf_field() }}
+  <div class="col-12"><textarea name="content" rows="2" class="form-control" placeholder="指摘内容" required></textarea></div>
+  <div class="col-md-5"><select name="filing_id" class="form-select"><option value="">関係する施設基準（任意）</option>{% for fl in filings %}<option value="{{ fl.id }}">{{ fl.name }}</option>{% endfor %}</select></div>
+  <div class="col-md-3"><select name="severity" class="form-select"><option>口頭指摘</option><option>文書指摘</option><option>自主返還対象</option><option>その他</option></select></div>
+  <div class="col-md-2"><input type="date" name="due" class="form-control"></div>
+  <div class="col-md-2"><button class="btn btn-primary w-100">追加</button></div>
+</form></div></div>{% endif %}
+{% endblock %}

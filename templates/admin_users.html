@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}ユーザー管理{% endblock %}
+{% block content %}
+<div class="page-head"><h1 class="page-title">ユーザー管理</h1><a class="btn btn-sm btn-primary" href="{{ url('/admin/users/new') }}">＋追加</a></div>
+<div class="card mb-3"><div class="card-body small">
+  <b>権限の区分</b>
+  <ul class="mb-0"><li><b>閲覧</b>：台帳・判定・根拠資料の閲覧、帳票出力</li>
+  <li><b>資料提出</b>：閲覧＋依頼された要件への根拠資料提出、研修・委員会実績の登録（委員会・研修担当向け）</li>
+  <li><b>施設基準担当</b>：台帳・要件テンプレート・職員・実績値の入力、担当者確認の記録、確認依頼</li>
+  <li><b>承認・管理職</b>：上記＋判定の承認、変更届要否の判断、版の切替</li>
+  <li><b>システム管理者</b>：上記＋ユーザー・設定・マスタ・監査ログ・バックアップ</li></ul>
+</div></div>
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0">
+  <thead><tr><th>ユーザー名</th><th>氏名</th><th>部署</th><th>権限</th><th>最終ログイン</th><th>状態</th></tr></thead>
+  <tbody>{% for u in rows %}<tr data-href="{{ url('/admin/users/%d' % u.id) }}" class="{{ '' if u.active else 'text-muted' }}"><td class="font-monospace"><a href="{{ url('/admin/users/%d' % u.id) }}">{{ u.username }}</a></td><td>{{ u.name }}</td><td>{{ u.dept }}</td><td>{{ u.role_label }}</td><td class="small">{{ u.last_login|dt }}</td>
+    <td>{% if not u.active %}無効{% elif u.locked_until and u.locked_until > now %}ロック中{% else %}有効{% endif %}</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% endblock %}

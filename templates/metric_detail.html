@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ m.name }}{% endblock %}
+{% block content %}
+{% import "_macros.html" as mc with context %}
+<div class="page-head"><div><div class="small-muted"><a href="{{ url('/metrics') }}">実績値</a> ／ <span class="font-monospace">{{ m.code }}</span></div><h1 class="page-title">{{ m.name }}</h1></div></div>
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card mb-3"><div class="card-header">推移（直近36か月）</div><div class="card-body">{{ chart }}
+      <div class="small-muted">赤い破線＝基準値、黄色の帯＝警告の余裕幅（要件テンプレートで設定）</div></div></div>
+    <div class="card"><div class="card-header">この実績値を使う要件</div><ul class="list-group list-group-flush">
+      {% for fr, p in rules %}<li class="list-group-item">{{ mc.st(fr.status) }} <a href="{{ url('/freqs/%d' % fr.id) }}">{{ fr.filing.name }} ／ {{ fr.req.title }}</a><div class="small-muted">{{ fr.status_reason }}</div></li>
+      {% else %}<li class="list-group-item small-muted">なし</li>{% endfor %}</ul></div>
+  </div>
+  <div class="col-lg-4">
+    {% if user.can('editor') %}
+    <div class="card mb-3"><div class="card-header">月次の入力</div><div class="card-body">
+      <form method="post" action="{{ url('/metrics/%d/values' % m.id) }}" class="row g-2">{{ mc.csrf_field() }}
+        <div class="col-6"><input type="month" name="ym" class="form-control" value="{{ default_ym }}" required></div>
+        <div class="col-6"><div class="input-group"><input name="value" type="number" step="any" class="form-control" required><span class="input-group-text">{{ m.unit }}</span></div></div>
+        <div class="col-12"><input name="note" class="form-control" placeholder="メモ（集計方法など）"></div>
+        <div class="col-12"><button class="btn btn-primary w-100">保存（同じ月は上書き）</button></div>
+      </form></div></div>{% endif %}
+    <div class="card"><div class="card-header">入力済みの値</div><div class="table-responsive" style="max-height:420px"><table class="table table-sm mb-0">
+      <tbody>{% for v in vals|reverse %}<tr><td>{{ v.ym }}</td><td class="text-end">{{ v.value }}{{ m.unit }}</td><td class="small-muted">{{ v.note }}</td>
+        <td>{% if user.can('editor') %}<form method="post" action="{{ url('/metric-values/%d/delete' % v.id) }}" data-confirm="削除しますか？">{{ mc.csrf_field() }}<button class="btn btn-sm btn-link text-danger p-0">×</button></form>{% endif %}</td></tr>
+      {% else %}<tr><td class="small-muted">なし</td></tr>{% endfor %}</tbody></table></div></div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{% endblock %} | {{ cfg.APP_NAME }}</title>
+<link rel="stylesheet" href="{{ url('/static/vendor/bootstrap/bootstrap.min.css') }}">
+<link rel="stylesheet" href="{{ url('/static/vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
+<link rel="stylesheet" href="{{ url('/static/app.css') }}">
+</head>
+<body>
+{% if user %}
+<nav class="navbar navbar-dark navbar-kb d-lg-none">
+  <div class="container-fluid">
+    <a class="navbar-brand" href="{{ url('/') }}">{{ cfg.APP_NAME }}</a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="offcanvas" data-bs-target="#kbSide" aria-label="メニュー"><span class="navbar-toggler-icon"></span></button>
+  </div>
+</nav>
+<div class="container-fluid">
+<div class="row">
+  <aside class="col-lg-2 kb-side p-0">
+    <div class="offcanvas-lg offcanvas-start" tabindex="-1" id="kbSide">
+      <div class="offcanvas-header d-lg-none"><h5 class="offcanvas-title">メニュー</h5><button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#kbSide"></button></div>
+      <div class="offcanvas-body d-block p-2">
+        <div class="d-none d-lg-block px-2 pt-2 pb-1">
+          <a href="{{ url('/') }}" class="text-decoration-none"><div class="fw-bold fs-5" style="color:var(--kb-brand)">{{ cfg.APP_NAME }}</div></a>
+          <div class="small-muted">施設基準・届出管理</div>
+        </div>
+        <div class="small-muted px-2 mb-2 text-truncate">{{ hospital_name }}</div>
+        {% set nav = [
+          ('', [('/', 'speedometer2', 'ダッシュボード'), ('/filings', 'journal-check', '施設基準台帳'), ('/tasks', 'list-task', '確認依頼'), ('/alerts', 'exclamation-triangle', '変更届アラート')]),
+          ('根拠・実績', [('/staff', 'people', '職員・資格・配置'), ('/activities', 'calendar-event', '研修・委員会実績'), ('/metrics', 'graph-up', '実績値')]),
+          ('報告・調査', [('/report', 'clipboard-check', '定例報告'), ('/inspections', 'search', '適時調査・指摘'), ('/print/ledger', 'printer', '帳票・出力')]),
+          ('マスタ', [('/templates', 'collection', '要件テンプレート'), ('/editions', 'clock-history', '改定版'), ('/csv', 'filetype-csv', 'CSV取込・出力')]),
+        ] %}
+        {% for sec, items in nav %}
+          {% if sec %}<div class="nav-section">{{ sec }}</div>{% endif %}
+          <nav class="nav flex-column">
+          {% for href, icon, label in items %}
+            <a class="nav-link {% if (href == '/' and path == '/') or (href != '/' and path.startswith(href)) %}active{% endif %}" href="{{ url(href) }}"><i class="bi bi-{{ icon }} me-2"></i>{{ label }}</a>
+          {% endfor %}
+          </nav>
+        {% endfor %}
+        {% if user.can('admin') %}
+        <div class="nav-section">管理</div>
+        <nav class="nav flex-column">
+          <a class="nav-link {% if path.startswith('/admin/users') %}active{% endif %}" href="{{ url('/admin/users') }}"><i class="bi bi-person-gear me-2"></i>ユーザー</a>
+          <a class="nav-link {% if path.startswith('/admin/settings') %}active{% endif %}" href="{{ url('/admin/settings') }}"><i class="bi bi-gear me-2"></i>初期設定</a>
+          <a class="nav-link {% if path.startswith('/admin/masters') %}active{% endif %}" href="{{ url('/admin/masters') }}"><i class="bi bi-tags me-2"></i>マスタ</a>
+          <a class="nav-link {% if path.startswith('/admin/audit') %}active{% endif %}" href="{{ url('/admin/audit') }}"><i class="bi bi-shield-check me-2"></i>監査ログ</a>
+          <a class="nav-link {% if path.startswith('/admin/backup') %}active{% endif %}" href="{{ url('/admin/backup') }}"><i class="bi bi-hdd me-2"></i>バックアップ</a>
+        </nav>
+        {% endif %}
+        <hr>
+        <div class="px-2 small">
+          <div class="fw-semibold">{{ user.name }}</div>
+          <div class="small-muted">{{ user.role_label }}{% if user.dept %}・{{ user.dept }}{% endif %}</div>
+          <a href="{{ url('/account/password') }}" class="me-2">パスワード変更</a><a href="{{ url('/logout') }}">ログアウト</a>
+        </div>
+        {% if cfg.DEMO_MODE %}<div class="alert alert-warning small m-2 p-2">デモモード：データは{{ cfg.DEMO_RESET_HOURS|int }}時間ごとにリセットされます</div>{% endif %}
+      </div>
+    </div>
+  </aside>
+  <main class="col-lg-10 py-3 px-3 px-lg-4">
+    {% for kind, msg in flashes %}<div class="alert alert-{{ kind }} alert-dismissible fade show" role="alert">{{ msg }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>{% endfor %}
+    {% block content %}{% endblock %}
+    <footer class="small-muted mt-5 mb-2">{{ cfg.APP_NAME }} {{ cfg.VERSION }} — 門王（monou.jp）医療機関向けOSS ・ <a href="{{ cfg.SOURCE_URL }}" class="link-secondary" rel="noopener" target="_blank">ソースコード</a>（AGPL-3.0）</footer>
+  </main>
+</div>
+</div>
+{% else %}
+<main class="container py-4">{% for kind, msg in flashes %}<div class="alert alert-{{ kind }}">{{ msg }}</div>{% endfor %}{% block bare %}{% endblock %}
+  <footer class="small-muted text-center mt-5">{{ cfg.APP_NAME }} {{ cfg.VERSION }} ・ <a href="{{ cfg.SOURCE_URL }}" class="link-secondary" rel="noopener" target="_blank">ソースコード</a>（AGPL-3.0）</footer></main>
+{% endif %}
+<script src="{{ url('/static/vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ url('/static/app.js') }}"></script>
+</body>
+</html>

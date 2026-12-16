@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}{{ s.name }}{% endblock %}
+{% block content %}
+{% import "_macros.html" as m with context %}
+<div class="page-head">
+  <div><div class="small-muted"><a href="{{ url('/staff') }}">職員</a> ／ {{ s.code }}</div>
+  <h1 class="page-title">{{ s.name }} <span class="small-muted fs-6">{{ s.kana }}</span> {% if s.status != '在職' %}<span class="badge text-bg-danger">{{ s.status }}{% if s.status_from %} {{ s.status_from|d }}〜{% endif %}</span>{% endif %}</h1>
+  <div class="small-muted">{{ s.dept }}・{{ s.job_type }}・{{ '常勤' if s.fulltime else '非常勤' }}</div></div>
+  {% if user.can('editor') %}<a class="btn btn-sm btn-outline-secondary" href="{{ url('/staff/%d/edit' % s.id) }}">編集</a>{% endif %}
+</div>
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card mb-3" id="assign"><div class="card-header">施設基準への配置</div>
+      <ul class="list-group list-group-flush">{% for a in assigns %}
+        <li class="list-group-item {% if not a.active_on(today) %}text-muted{% endif %}">
+          <div class="d-flex justify-content-between"><div><span class="badge text-bg-light border">{{ a.role }}</span> <a href="{{ url('/filings/%d' % a.filing_id) }}">{{ a.filing.name }}</a>
+            <div class="small-muted">{{ a.start|d }}〜{{ a.end|d }}{% if not a.active_on(today) %}（期間外）{% endif %}</div></div>
+          {% if user.can('editor') %}<div class="text-nowrap">
+            <form method="post" action="{{ url('/assignments/%d/end' % a.id) }}" class="d-inline-flex gap-1">{{ m.csrf_field() }}<input type="date" name="end" class="form-control form-control-sm" value="{{ m.iso(a.end) }}"><button class="btn btn-sm btn-outline-secondary">終了日</button></form>
+            <form method="post" action="{{ url('/assignments/%d/delete' % a.id) }}" class="d-inline" data-confirm="配置の登録を削除しますか？（誤登録の取消し用。異動は終了日で）">{{ m.csrf_field() }}<button class="btn btn-sm btn-link text-danger">削除</button></form></div>{% endif %}</div>
+        </li>
+      {% else %}<li class="list-group-item small-muted">配置なし</li>{% endfor %}</ul>
+      {% if user.can('editor') %}<div class="card-body border-top"><form method="post" action="{{ url('/staff/%d/assign' % s.id) }}" class="row g-2">{{ m.csrf_field() }}
+        <div class="col-md-6"><select name="filing_id" class="form-select" required><option value="">施設基準</option>{% for fl in filings %}<option value="{{ fl.id }}">{{ fl.name }}</option>{% endfor %}</select></div>
+        <div class="col-md-3">{{ m.select('role', roles, '専従', none) }}</div>
+        <div class="col-md-3"><input type="date" name="start" class="form-control" title="開始日"></div>
+        <div class="col-md-9"><input name="note" class="form-control" placeholder="メモ（病棟など）"></div>
+        <div class="col-md-3"><button class="btn btn-outline-primary w-100">配置を追加</button></div>
+      </form></div>{% endif %}
+    </div>
+    <div class="card mb-3" id="quals"><div class="card-header">資格・研修修了</div>
+      <ul class="list-group list-group-flush">{% for q in quals %}
+        <li class="list-group-item d-flex justify-content-between"><div>{{ q.name }} <span class="small-muted">取得 {{ q.acquired|d or '—' }}{% if q.expires %}・期限 {{ q.expires|d }} {{ m.due_badge(q.expires) }}{% endif %}</span></div>
+          {% if user.can('editor') %}<form method="post" action="{{ url('/quals/%d/delete' % q.id) }}" data-confirm="削除しますか？">{{ m.csrf_field() }}<button class="btn btn-sm btn-link text-danger">削除</button></form>{% endif %}</li>
+      {% else %}<li class="list-group-item small-muted">登録なし</li>{% endfor %}</ul>
+      {% if user.can('editor') %}<div class="card-body border-top"><form method="post" action="{{ url('/staff/%d/quals' % s.id) }}" class="row g-2">{{ m.csrf_field() }}
+        <div class="col-md-5"><input name="name" list="qnames" class="form-control" placeholder="資格名" required><datalist id="qnames">{% for n in qual_names %}<option value="{{ n }}">{% endfor %}</datalist></div>
+        <div class="col-md-3"><input type="date" name="acquired" class="form-control" title="取得日"></div>
+        <div class="col-md-3"><input type="date" name="expires" class="form-control" title="有効期限"></div>
+        <div class="col-md-1"><button class="btn btn-outline-primary w-100">＋</button></div>
+      </form></div>{% endif %}
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card mb-3"><div class="card-header">異動・退職したときの影響（シミュレーション）</div><div class="card-body small">
+      {% for a, fl, breaks in impact %}
+        <div class="mb-2"><b>{{ fl.name }}</b>（{{ a.role }}）：{% if breaks %}<span class="text-danger">この職員が抜けると要件割れ — {{ breaks|join('、') }}</span>{% else %}<span class="text-success">残りの人員で要件は満たす見込み</span>{% endif %}</div>
+      {% else %}<div class="small-muted">現在の配置はありません</div>{% endfor %}
+    </div></div>
+    {% if user.can('editor') %}
+    <div class="card mb-3 border-warning"><div class="card-header">状態の変更（退職・休職・復職）</div><div class="card-body">
+      <form method="post" action="{{ url('/staff/%d/status' % s.id) }}" class="row g-2">{{ m.csrf_field() }}
+        <div class="col-md-4">{{ m.select('status', statuses, s.status, none) }}</div>
+        <div class="col-md-4"><input type="date" name="status_from" class="form-control" value="{{ m.iso(s.status_from) }}" title="発生日"></div>
+        <div class="col-md-4"><button class="btn btn-warning w-100">登録</button></div>
+        <div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" name="end_assignments" value="1" id="ea"><label class="form-check-label small" for="ea">配置の終了日を同じ日に設定する（退職時など）</label></div>
+        <div class="help">専従・専任で配置されている施設基準を洗い出し、変更届の要否を確認するアラートを出します。</div></div>
+      </form>
+    </div></div>
+    {% endif %}
+    {% if alerts %}<div class="card"><div class="card-header">アラート履歴</div><ul class="list-group list-group-flush">{% for a in alerts %}
+      <li class="list-group-item small"><span class="badge text-bg-light border">{{ a.state }}</span> {{ a.created_at|dt }} {{ a.filing.name }}：{{ a.detail }}</li>{% endfor %}</ul></div>{% endif %}
+  </div>
+</div>
+{% endblock %}

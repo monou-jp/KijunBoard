@@ -1,0 +1,12 @@
+{% extends "print/_base.html" %}
+{% set title = c.year|string + "年 定例報告 準備チェックリスト" %}
+{% block body %}
+<h1>{{ c.year }}年 定例報告 準備チェックリスト</h1>
+<div class="muted">期限 {{ c.due|d }}　提出日 {{ c.submitted_on|d or '未提出' }}　{{ c.note }}</div>
+<div class="sign"><div>担当</div><div>課長</div><div>事務長</div></div>
+<table><thead><tr><th>済</th><th>項目</th><th>担当</th><th>完了日</th><th>メモ</th></tr></thead>
+<tbody>{% for it in items %}<tr><td>{{ '✓' if it.done else '□' }}</td><td>{{ it.title }}</td><td>{{ it.assignee.name if it.assignee else '' }}</td><td>{{ it.done_at.strftime('%Y/%m/%d') if it.done_at else '' }}</td><td>{{ it.note }}</td></tr>{% endfor %}</tbody></table>
+<h2>算定中の施設基準の現況</h2>
+<table><thead><tr><th>施設基準</th><th>受理番号</th><th>判定</th><th>気になる点</th></tr></thead>
+<tbody>{% for fl, s, reasons in filings %}<tr><td>{{ fl.name }}</td><td>{{ fl.receipt_no }}</td><td class="st st-{{ s }}">{{ ST[s] }}</td><td class="muted">{{ reasons|join('／') }}</td></tr>{% endfor %}</tbody></table>
+{% endblock %}

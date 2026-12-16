@@ -1,0 +1,16 @@
+data/
+backups/
+*.sqlite3*
+.env
+.env.*
+.git/
+.github/
+.idea/
+.vscode/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+wheels/
+tests/
+docs/

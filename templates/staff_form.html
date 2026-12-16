@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}職員{% endblock %}
+{% block content %}
+{% import "_macros.html" as m with context %}
+<div class="page-head"><h1 class="page-title">{{ '職員の編集' if s else '職員の追加' }}</h1></div>
+<form method="post" class="card card-body" style="max-width:760px">{{ m.csrf_field() }}
+  <div class="row g-3">
+    <div class="col-md-4"><label class="form-label">職員番号</label><input name="code" class="form-control" value="{{ s.code if s else '' }}" required {% if s %}readonly{% endif %}></div>
+    <div class="col-md-4"><label class="form-label">氏名</label><input name="name" class="form-control" value="{{ s.name if s else '' }}" required></div>
+    <div class="col-md-4"><label class="form-label">かな</label><input name="kana" class="form-control" value="{{ s.kana if s else '' }}"></div>
+    <div class="col-md-4"><label class="form-label">部署</label>{{ m.select('dept', depts, s.dept if s else '', '') }}</div>
+    <div class="col-md-4"><label class="form-label">職種</label>{{ m.select('job_type', jobs, s.job_type if s else '', '') }}</div>
+    <div class="col-md-4 d-flex align-items-end"><div class="form-check"><input class="form-check-input" type="checkbox" name="fulltime" value="1" id="ft" {% if not s or s.fulltime %}checked{% endif %}><label class="form-check-label" for="ft">常勤</label></div></div>
+    <div class="col-12"><label class="form-label">備考</label><input name="note" class="form-control" value="{{ s.note if s else '' }}"></div>
+  </div>
+  {% if s %}<div class="help mt-2">退職・休職は職員詳細画面の「状態の変更」から登録してください（影響する施設基準のアラートが出ます）。部署を変えた場合も配置先にアラートを出します。</div>{% endif %}
+  <div class="mt-3"><button class="btn btn-primary">保存</button></div>
+</form>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}CSV取込・出力{% endblock %}
+{% block content %}
+{% import "_macros.html" as m with context %}
+<div class="page-head"><h1 class="page-title">CSV取込・出力</h1></div>
+<p class="small-muted">Excelの既存台帳から移行するときは、「ひな形」をダウンロードして列を合わせ、CSV（UTF-8 または Shift_JIS）で保存して取り込んでください。まず「確認のみ」で試すと安全です。既存データは職員番号・受理番号などのキーで上書き更新されます。</p>
+{% if result %}
+<div class="alert {{ 'alert-danger' if result.errors else 'alert-success' }}">
+  <div class="fw-bold">{{ result.label }}：{{ '確認のみ（保存していません）' if result.dry else '取込完了' }}</div>
+  <div>全{{ result.total }}行 ／ 追加 {{ result.added }} ／ 更新 {{ result.updated }} ／ エラー {{ result.errors|length }}</div>
+  {% if result.errors %}<ul class="mb-0 small">{% for n, msg in result.errors %}<li>{{ n }}行目: {{ msg }}</li>{% endfor %}</ul>{% endif %}
+</div>
+{% endif %}
+<div class="card mb-4"><div class="table-responsive"><table class="table mb-0">
+  <thead><tr><th>データ</th><th>列</th><th>出力</th><th>取込</th></tr></thead>
+  <tbody>{% for kind, spec in specs.items() %}
+  <tr><td class="fw-semibold">{{ spec.label }}</td>
+    <td class="small">{% for c, alts in spec.cols %}<span class="badge text-bg-light border me-1" title="別名: {{ alts|join('、') }}">{{ c }}</span>{% endfor %}</td>
+    <td class="text-nowrap"><a href="{{ url('/csv/export/' + kind) }}" class="btn btn-sm btn-outline-secondary">出力</a> <a href="{{ url('/csv/template/' + kind) }}" class="btn btn-sm btn-link">ひな形</a></td>
+    <td style="min-width:260px">{% if user.can('editor') or (kind in ['training','committee'] and user.can('submitter')) %}
+      <form method="post" action="{{ url('/csv/import/' + kind) }}" enctype="multipart/form-data" class="d-flex flex-wrap gap-1">{{ m.csrf_field() }}
+        <input type="file" name="file" accept=".csv,text/csv" class="form-control form-control-sm" required>
+        <div class="form-check small"><input class="form-check-input" type="checkbox" name="dry_run" value="1" id="dr{{ kind }}" checked><label class="form-check-label" for="dr{{ kind }}">確認のみ</label></div>
+        <button class="btn btn-sm btn-primary">取込</button></form>{% endif %}</td></tr>
+  {% endfor %}
+  {% for kind, label in export_only.items() %}<tr><td class="fw-semibold">{{ label }}</td><td class="small-muted">出力のみ</td><td><a href="{{ url('/csv/export/' + kind) }}" class="btn btn-sm btn-outline-secondary">出力</a></td><td></td></tr>{% endfor %}
+  {% if user.can('admin') %}<tr><td class="fw-semibold">監査ログ</td><td class="small-muted">出力のみ（管理者）</td><td><a href="{{ url('/csv/export/audit') }}" class="btn btn-sm btn-outline-secondary">出力</a></td><td></td></tr>{% endif %}
+  </tbody></table></div></div>
+<div class="card"><div class="card-header">同シリーズ製品・院内ツールからの自動取込（API）</div><div class="card-body small">
+  <p>管理者が「初期設定」でAPIトークンを発行すると、研修・委員会・実績値のCSVをHTTPで送れます（院内LAN内の利用を想定）。</p>
+  <pre class="bg-light p-2 mb-0">curl -X POST -H "X-API-Token: (トークン)" --data-binary @training.csv \
+  http://(サーバ):8080/api/v1/import/training      # training / committee / metric_values
+
+curl -H "X-API-Token: (トークン)" http://(サーバ):8080/api/v1/summary   # 充足状況をJSONで取得</pre>
+</div></div>
+{% endblock %}

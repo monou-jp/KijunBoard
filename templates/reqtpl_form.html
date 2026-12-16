@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}要件{% endblock %}
+{% block content %}
+{% import "_macros.html" as m with context %}
+<div class="page-head"><div><div class="small-muted"><a href="{{ url('/templates/%d' % t.id) }}">{{ t.name }}</a>（{{ t.edition.name }}）</div><h1 class="page-title">{{ '要件の編集' if r else '要件の追加' }}</h1></div></div>
+{% if in_use %}<div class="alert alert-warning small">この要件は届出で使われています。ここでの変更はすぐに判定へ反映されます。<b>診療報酬改定による変更は「改定版」を新しく作ってから</b>行うと、旧版の判定履歴と区別できます。</div>{% endif %}
+<form method="post" class="card card-body">{{ m.csrf_field() }}
+  <div class="row g-3">
+    <div class="col-md-4"><label class="form-label">要件の種別</label>
+      <select name="kind" id="req-kind" class="form-select">{% for k, l, auto in kinds %}<option value="{{ k }}" {% if r and r.kind == k %}selected{% endif %}>{{ l }}{{ '（自動判定）' if auto else '（担当者確認）' }}</option>{% endfor %}</select></div>
+    <div class="col-md-6"><label class="form-label">要件名</label><input name="title" class="form-control" value="{{ r.title if r else '' }}" required></div>
+    <div class="col-md-2"><label class="form-label">表示順</label><input type="number" name="sort" class="form-control" value="{{ r.sort if r else '' }}"></div>
+    <div class="col-12"><label class="form-label">説明（告示・通知上の要件の要旨）</label><textarea name="description" rows="2" class="form-control">{{ r.description if r else '' }}</textarea></div>
+  </div>
+  <fieldset class="border rounded p-3 mt-3">
+    <legend class="float-none w-auto px-2 fs-6 fw-bold">判定パラメータ</legend>
+    <div class="row g-3">
+      <div class="col-md-3" data-kinds="staff qualification"><label class="form-label">配置の区分</label>{{ m.select('p_role', roles, p.get('role',''), '問わない') }}</div>
+      <div class="col-md-3" data-kinds="staff qualification"><label class="form-label">職種</label>{{ m.select('p_job_type', jobs, p.get('job_type',''), '問わない') }}</div>
+      <div class="col-md-3" data-kinds="staff qualification"><label class="form-label">必要資格</label>{{ m.select('p_qualification', quals, p.get('qualification',''), 'なし') }}</div>
+      <div class="col-md-2" data-kinds="staff qualification"><label class="form-label">必要人数</label><input type="number" name="p_min_count" min="0" class="form-control" value="{{ p.get('min_count', 1) }}"></div>
+      <div class="col-md-12" data-kinds="staff qualification"><div class="form-check"><input class="form-check-input" type="checkbox" name="p_fulltime_only" value="1" id="ft" {% if p.get('fulltime_only') %}checked{% endif %}><label class="form-check-label" for="ft">常勤のみ数える</label></div>
+        <div class="help">職員台帳の「配置」（この施設基準に専従・専任などで登録された在職者）を数えます。資格は有効期限切れを除外します。</div></div>
+      <div class="col-md-5" data-kinds="training committee"><label class="form-label">名称のキーワード</label><input name="p_keyword" class="form-control" value="{{ p.get('keyword','') }}"><div class="help">研修名・委員会名にこの文字を含む実績を数えます</div></div>
+      <div class="col-md-3" data-kinds="training committee"><label class="form-label">年度内の必要回数</label><input type="number" name="p_times_per_year" min="0" class="form-control" value="{{ p.get('times_per_year','') }}"></div>
+      <div class="col-md-3" data-kinds="training"><label class="form-label">受講率の基準（%）</label><input type="number" step="any" name="p_min_rate" class="form-control" value="{{ p.get('min_rate','') }}"></div>
+      <div class="col-md-4" data-kinds="metric"><label class="form-label">実績値</label><select name="p_metric_code" class="form-select"><option value="">選択</option>{% for mt in metrics %}<option value="{{ mt.code }}" {% if p.get('metric_code') == mt.code %}selected{% endif %}>{{ mt.name }}（{{ mt.code }}）</option>{% endfor %}</select><div class="help">実績値画面で指標を先に登録</div></div>
+      <div class="col-md-2" data-kinds="metric"><label class="form-label">比較</label><select name="p_op" class="form-select"><option value="<=" {% if p.get('op','<=') == '<=' %}selected{% endif %}>以下</option><option value=">=" {% if p.get('op') == '>=' %}selected{% endif %}>以上</option></select></div>
+      <div class="col-md-2" data-kinds="metric"><label class="form-label">基準値</label><input type="number" step="any" name="p_threshold" class="form-control" value="{{ p.get('threshold','') }}"></div>
+      <div class="col-md-2" data-kinds="metric"><label class="form-label">警告の余裕幅</label><input type="number" step="any" name="p_warn_margin" class="form-control" value="{{ p.get('warn_margin','') }}"></div>
+      <div class="col-md-2" data-kinds="metric"><label class="form-label">平均する月数</label><input type="number" name="p_months" min="1" class="form-control" value="{{ p.get('months', 1) }}"></div>
+      <div class="col-md-3" data-kinds="metric"><label class="form-label">入力遅れ警告（か月）</label><input type="number" name="p_max_age_months" min="1" class="form-control" value="{{ p.get('max_age_months', 2) }}"></div>
+      <div class="col-12" data-kinds="posting record other"><div class="small-muted">担当者が「充足／要注意／不足」を記録して判定します。確認周期を入れると、期限切れで要注意・不足になります。</div></div>
+      <div class="col-12"><label class="form-label">追加パラメータ（JSON・上級者向け）</label><input name="params_extra" class="form-control font-monospace" placeholder='{"note": "..."}'></div>
+    </div>
+  </fieldset>
+  <div class="row g-3 mt-1">
+    <div class="col-md-3"><label class="form-label">確認・実施の周期（か月）</label><input type="number" name="cycle_months" min="0" class="form-control" value="{{ r.cycle_months if r else 0 }}"><div class="help">0＝周期なし。年2回なら6</div></div>
+    <div class="col-md-6"><label class="form-label">根拠資料（何を用意するか）</label><input name="evidence_hint" class="form-control" value="{{ r.evidence_hint if r else '' }}"></div>
+    <div class="col-md-3 d-flex align-items-end"><div class="form-check"><input class="form-check-input" type="checkbox" name="evidence_required" value="1" id="er" {% if r and r.evidence_required %}checked{% endif %}><label class="form-check-label" for="er">根拠資料の登録を必須にする</label></div></div>
+  </div>
+  <div class="mt-3 d-flex gap-2"><button class="btn btn-primary">保存</button><a href="{{ url('/templates/%d' % t.id) }}" class="btn btn-outline-secondary">戻る</a></div>
+</form>
+{% endblock %}

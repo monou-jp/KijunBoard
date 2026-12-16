@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}改定版{% endblock %}
+{% block content %}
+{% import "_macros.html" as m with context %}
+<div class="page-head"><h1 class="page-title">改定版（要件テンプレートの版）</h1></div>
+<p class="small-muted">診療報酬改定などで要件が変わるときは、新しい版を作り（前の版から複製して修正）、各施設基準の画面で新しい版に切り替えます。旧版での判定履歴はそのまま残ります。</p>
+<div class="card mb-3"><div class="table-responsive"><table class="table mb-0">
+  <thead><tr><th>版</th><th>適用期間</th><th>テンプレート数</th><th>メモ</th>{% if user.can('editor') %}<th></th>{% endif %}</tr></thead>
+  <tbody>{% for e in eds %}
+  <tr>
+    <td><a href="{{ url('/templates?edition=%d' % e.id) }}" class="fw-semibold">{{ e.name }}</a> {{ m.sample(e.is_sample) }} {% if e.is_current %}<span class="badge text-bg-success">適用中</span>{% endif %}</td>
+    <td class="small">{{ e.valid_from|d }} 〜 {{ e.valid_to|d }}</td><td>{{ e.templates.count() }}</td><td class="small">{{ e.note }}</td>
+    {% if user.can('editor') %}<td><button class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#ed{{ e.id }}">編集</button></td>{% endif %}
+  </tr>
+  {% if user.can('editor') %}
+  <tr class="collapse" id="ed{{ e.id }}"><td colspan="5"><form method="post" action="{{ url('/editions/%d/edit' % e.id) }}" class="row g-2">{{ m.csrf_field() }}
+    <div class="col-md-4"><input name="name" value="{{ e.name }}" class="form-control"></div>
+    <div class="col-md-2"><input type="date" name="valid_from" value="{{ m.iso(e.valid_from) }}" class="form-control"></div>
+    <div class="col-md-2"><input type="date" name="valid_to" value="{{ m.iso(e.valid_to) }}" class="form-control"></div>
+    <div class="col-md-3"><input name="note" value="{{ e.note }}" class="form-control"></div>
+    <div class="col-md-1"><button class="btn btn-primary w-100">保存</button></div></form></td></tr>
+  {% endif %}
+  {% else %}<tr><td colspan="5" class="small-muted">版がありません</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% if user.can('editor') %}
+<div class="card"><div class="card-header">新しい版を作成</div><div class="card-body">
+<form method="post" action="{{ url('/editions/new') }}" class="row g-3">{{ m.csrf_field() }}
+  <div class="col-md-5"><label class="form-label">版の名称</label><input name="name" class="form-control" placeholder="例: 令和○年度改定" required></div>
+  <div class="col-md-3"><label class="form-label">適用開始日</label><input type="date" name="valid_from" class="form-control" required></div>
+  <div class="col-md-4"><label class="form-label">適用終了日（空欄＝現行）</label><input type="date" name="valid_to" class="form-control"></div>
+  <div class="col-md-6"><label class="form-label">複製元の版</label><select name="clone_from" class="form-select"><option value="">複製しない（空の版）</option>{% for e in eds %}<option value="{{ e.id }}" {% if loop.first %}selected{% endif %}>{{ e.name }}</option>{% endfor %}</select></div>
+  <div class="col-md-6 d-flex align-items-end"><div class="form-check"><input class="form-check-input" type="checkbox" name="close_prev" value="1" id="cp" checked><label class="form-check-label" for="cp">複製元の版の適用終了日を、新しい版の開始前日に設定する</label></div></div>
+  <div class="col-12"><label class="form-label">メモ（根拠となる告示・通知など）</label><input name="note" class="form-control"></div>
+  <div class="col-12"><button class="btn btn-primary">作成</button></div>
+</form></div></div>
+{% endif %}
+{% endblock %}

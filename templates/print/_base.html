@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }} | {{ cfg.APP_NAME }}</title>
+<style>
+  @page { size: A4; margin: 14mm 12mm; }
+  body { font-family: "Hiragino Sans","Noto Sans JP","Yu Gothic",Meiryo,sans-serif; font-size: 10.5pt; color: #111; margin: 0; padding: 16px; }
+  h1 { font-size: 15pt; margin: 0 0 4px; } h2 { font-size: 12.5pt; margin: 14px 0 6px; border-bottom: 2px solid #333; padding-bottom: 2px; }
+  h3 { font-size: 11pt; margin: 10px 0 4px; }
+  .meta { font-size: 9pt; color: #444; display: flex; justify-content: space-between; border-bottom: 1px solid #999; padding-bottom: 4px; margin-bottom: 8px; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 8px; page-break-inside: auto; }
+  th, td { border: 1px solid #888; padding: 3px 5px; vertical-align: top; font-size: 9.5pt; }
+  th { background: #eee; text-align: left; white-space: nowrap; }
+  tr { page-break-inside: avoid; }
+  .st { font-weight: bold; white-space: nowrap; } .st-ng { color: #b00; } .st-warn { color: #a66a00; } .st-ok { color: #176b38; }
+  .pagebreak { page-break-before: always; }
+  .muted { color: #555; font-size: 9pt; }
+  .toolbar { margin-bottom: 12px; } .toolbar button { font-size: 11pt; padding: 6px 14px; }
+  .sign { display: flex; gap: 0; justify-content: flex-end; margin-top: 8px; } .sign div { border: 1px solid #888; width: 22mm; height: 20mm; font-size: 8pt; text-align: center; }
+  .sample { border: 1px solid #c90; color: #850; font-size: 8pt; padding: 0 3px; }
+  @media print { .toolbar { display: none; } body { padding: 0; } }
+</style></head>
+<body>
+<div class="toolbar"><button type="button" data-print>印刷 / PDFに保存</button> <span class="muted">ブラウザの印刷で「PDFに保存」を選ぶとPDFになります</span></div>
+<div class="meta"><div>{{ hospital_name }}</div><div>出力: {{ now.strftime('%Y/%m/%d %H:%M') }}　{{ user.name }}</div></div>
+{% block body %}{% endblock %}
+<script src="{{ url('/static/app.js') }}"></script>
+</body></html>

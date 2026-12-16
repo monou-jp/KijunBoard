@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}研修・委員会実績{% endblock %}
+{% block content %}
+{% import "_macros.html" as m with context %}
+<div class="page-head"><h1 class="page-title">研修・委員会の実績</h1><a class="btn btn-sm btn-outline-secondary" href="{{ url('/csv') }}"><i class="bi bi-upload"></i> CSVで取込</a></div>
+<p class="small-muted">「必須研修」「委員会開催」の要件は、ここにある実績から名称のキーワードで自動判定します。研修管理・委員会運営システムなどからCSVで取り込めます。</p>
+<div class="row g-3">
+  <div class="col-xl-6">
+    <div class="card"><div class="card-header">研修の実施</div>
+      {% if user.can('submitter') %}<div class="card-body border-bottom"><form method="post" action="{{ url('/activities/training') }}" class="row g-2">{{ m.csrf_field() }}
+        <div class="col-md-7"><input name="title" class="form-control" placeholder="研修名（例: 医療安全研修）" required></div>
+        <div class="col-md-5"><input type="date" name="held_on" class="form-control" required></div>
+        <div class="col-4"><input type="number" name="target_count" class="form-control" placeholder="対象者数"></div>
+        <div class="col-4"><input type="number" name="attended_count" class="form-control" placeholder="受講者数"></div>
+        <div class="col-4"><button class="btn btn-outline-primary w-100">登録</button></div></form></div>{% endif %}
+      <div class="table-responsive"><table class="table table-sm mb-0">
+        <thead><tr><th>実施日</th><th>研修名</th><th>受講</th><th>取込元</th><th></th></tr></thead>
+        <tbody>{% for t in tr %}<tr><td>{{ t.held_on|d }}</td><td>{{ t.title }}</td><td class="small">{% if t.target_count %}{{ t.attended_count }}/{{ t.target_count }}（{{ (t.attended_count * 100 / t.target_count)|round|int }}%）{% endif %}</td><td class="small-muted">{{ t.source }}</td>
+          <td>{% if user.can('editor') %}<form method="post" action="{{ url('/activities/training/%d/delete' % t.id) }}" data-confirm="削除しますか？">{{ m.csrf_field() }}<button class="btn btn-sm btn-link text-danger p-0">削除</button></form>{% endif %}</td></tr>
+        {% else %}<tr><td colspan="5" class="small-muted">なし</td></tr>{% endfor %}</tbody></table></div>
+    </div>
+  </div>
+  <div class="col-xl-6">
+    <div class="card"><div class="card-header">委員会の開催</div>
+      {% if user.can('submitter') %}<div class="card-body border-bottom"><form method="post" action="{{ url('/activities/committee') }}" class="row g-2">{{ m.csrf_field() }}
+        <div class="col-md-7"><input name="committee" class="form-control" placeholder="委員会名" required></div>
+        <div class="col-md-5"><input type="date" name="held_on" class="form-control" required></div>
+        <div class="col-4"><input type="number" name="attendees" class="form-control" placeholder="出席者数"></div>
+        <div class="col-4 d-flex align-items-center"><div class="form-check"><input class="form-check-input" type="checkbox" name="has_minutes" value="1" id="hm" checked><label class="form-check-label" for="hm">議事録あり</label></div></div>
+        <div class="col-4"><button class="btn btn-outline-primary w-100">登録</button></div></form></div>{% endif %}
+      <div class="table-responsive"><table class="table table-sm mb-0">
+        <thead><tr><th>開催日</th><th>委員会</th><th>出席</th><th>議事録</th><th></th></tr></thead>
+        <tbody>{% for c in cm %}<tr><td>{{ c.held_on|d }}</td><td>{{ c.committee }}</td><td>{{ c.attendees or '' }}</td><td>{% if c.has_minutes %}あり{% else %}<span class="text-danger">未</span>{% endif %}</td>
+          <td>{% if user.can('editor') %}<form method="post" action="{{ url('/activities/committee/%d/delete' % c.id) }}" data-confirm="削除しますか？">{{ m.csrf_field() }}<button class="btn btn-sm btn-link text-danger p-0">削除</button></form>{% endif %}</td></tr>
+        {% else %}<tr><td colspan="5" class="small-muted">なし</td></tr>{% endfor %}</tbody></table></div>
+    </div>
+  </div>
+</div>
+{% endblock %}

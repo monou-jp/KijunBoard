@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}{{ fr.req.title }}{% endblock %}
+{% block content %}
+{% import "_macros.html" as m with context %}
+<div class="page-head">
+  <div>
+    <div class="small-muted"><a href="{{ url('/filings/%d' % fr.filing_id) }}">{{ fr.filing.name }}</a> ／ {{ fr.req.kind_label }}</div>
+    <h1 class="page-title">{{ fr.req.title }} {{ m.st(fr.status) }}</h1>
+    {% if not fr.active %}<div class="alert alert-secondary mt-2 py-2 small">これは旧版（{{ fr.req.template.edition.name }}）の要件です。判定履歴の参照用です。</div>{% endif %}
+  </div>
+  {% if fr.active and user.can('editor') %}<a class="btn btn-sm btn-outline-primary no-print" href="{{ url('/tasks/new?freq=%d' % fr.id) }}"><i class="bi bi-send"></i> 確認依頼を出す</a>{% endif %}
+</div>
+<div class="row g-3">
+  <div class="col-lg-5">
+    <div class="card mb-3"><div class="card-header">現在の判定</div><div class="card-body">
+      <div class="mb-2">{{ fr.status_reason }}</div>
+      {% if fr.next_due %}<div class="small">次回期限: {{ fr.next_due|d }} {{ m.due_badge(fr.next_due) }}</div>{% endif %}
+      <div class="small-muted">判定日時 {{ fr.checked_at|dt }}・{% if fr.req.kind in ['posting','record','other'] %}担当者の確認記録で判定{% else %}登録データから自動判定{% endif %}{% if fr.req.cycle_months %}・確認周期 {{ fr.req.cycle_months }}か月{% endif %}</div>
+    </div></div>
+    <div class="card mb-3"><div class="card-header">要件の内容 {{ m.sample(fr.req.template.is_sample) }}</div><div class="card-body small">
+      {% if fr.req.description %}<div class="pre mb-2">{{ fr.req.description }}</div>{% endif %}
+      {% if fr.req.evidence_hint %}<div><b>根拠資料:</b> {{ fr.req.evidence_hint }}{% if fr.req.evidence_required %} <span class="badge text-bg-light border">登録必須</span>{% endif %}</div>{% endif %}
+      <div class="mt-2"><b>判定パラメータ</b><pre class="bg-light p-2 mb-0 small">{{ params_json }}</pre></div>
+      <a href="{{ url('/templates/%d' % fr.req.template_id) }}">テンプレートを見る</a>
+    </div></div>
+    {% if fr.active and user.can('editor') %}
+    <div class="card mb-3"><div class="card-header">担当者確認を記録</div><div class="card-body">
+      <form method="post" action="{{ url('/freqs/%d/judge' % fr.id) }}">{{ m.csrf_field() }}
+        <div class="btn-group w-100 mb-2" role="group">
+          <input type="radio" class="btn-check" name="result" value="ok" id="r_ok" checked><label class="btn btn-outline-success" for="r_ok">充足</label>
+          <input type="radio" class="btn-check" name="result" value="warn" id="r_w"><label class="btn btn-outline-warning" for="r_w">要注意</label>
+          <input type="radio" class="btn-check" name="result" value="ng" id="r_ng"><label class="btn btn-outline-danger" for="r_ng">不足</label>
+        </div>
+        <textarea name="comment" rows="2" class="form-control mb-2" placeholder="確認内容（何を見て判断したか）"></textarea>
+        <button class="btn btn-primary btn-sm">記録する</button>
+        <div class="help mt-1">自動判定の要件でも、補足の確認記録として残せます。</div>
+      </form>
+    </div></div>
+    <div class="card mb-3"><div class="card-header">この届出での設定</div><div class="card-body">
+      <form method="post" action="{{ url('/freqs/%d/settings' % fr.id) }}">{{ m.csrf_field() }}
+        <label class="form-label">確認担当者</label>{{ m.user_select('assignee_id', users, fr.assignee_id) }}
+        <label class="form-label mt-2">パラメータの上書き（JSON・任意）</label>
+        <input name="params_override" class="form-control font-monospace" value="{{ fr.params_override }}" placeholder='例: {"min_count": 2}'>
+        <div class="help">病棟数・病床数などで必要数が変わる場合に、この届出だけ値を変えられます。</div>
+        <label class="form-label mt-2">メモ</label><textarea name="note" rows="2" class="form-control">{{ fr.note }}</textarea>
+        <button class="btn btn-outline-primary btn-sm mt-2">保存</button>
+      </form>
+    </div></div>
+    {% endif %}
+  </div>
+  <div class="col-lg-7">
+    <div class="card mb-3" id="evidence"><div class="card-header">根拠資料</div>
+      <ul class="list-group list-group-flush">
+        {% for e in evs %}
+        <li class="list-group-item d-flex justify-content-between align-items-start">
+          <div><span class="badge text-bg-light border">{{ e.kind or '資料' }}</span>
+            {% if e.stored_name %}<a href="{{ url('/evidence/%d/download' % e.id) }}">{{ e.title }}</a>{% else %}{{ e.title }} <span class="small-muted">（紙保管）</span>{% endif %}
+            <div class="small-muted">作成 {{ e.doc_date|d or '—' }}{% if e.valid_until %}・有効期限 {{ e.valid_until|d }} {{ m.due_badge(e.valid_until) }}{% endif %}・登録 {{ e.uploaded_by.name if e.uploaded_by else '' }} {{ e.created_at|dt }}</div>
+            {% if e.note %}<div class="small">{{ e.note }}</div>{% endif %}</div>
+          {% if user.can('editor') %}<form method="post" action="{{ url('/evidence/%d/delete' % e.id) }}" data-confirm="削除しますか？">{{ m.csrf_field() }}<button class="btn btn-sm btn-link text-danger">削除</button></form>{% endif %}
+        </li>
+        {% else %}<li class="list-group-item small-muted">登録されていません</li>{% endfor %}
+      </ul>
+      {% if fr.active and user.can('submitter') %}
+      <div class="card-body border-top no-print">
+        <form method="post" action="{{ url('/freqs/%d/evidence' % fr.id) }}" enctype="multipart/form-data" class="row g-2">{{ m.csrf_field() }}
+          <div class="col-sm-8"><input name="title" class="form-control" placeholder="資料名（空欄でファイル名）"></div>
+          <div class="col-sm-4">{{ m.select('kind', ev_kinds, '', '種類') }}</div>
+          <div class="col-6"><label class="help">作成日・実施日</label><input type="date" name="doc_date" class="form-control"></div>
+          <div class="col-6"><label class="help">有効期限（あれば）</label><input type="date" name="valid_until" class="form-control"></div>
+          <div class="col-12"><input type="file" name="file" class="form-control" accept="image/*,.pdf,.xlsx,.xls,.docx,.doc,.csv,.txt"><div class="help">スマホからは掲示物をその場で撮影して登録できます。ファイルなし（紙保管）でも登録可。</div></div>
+          <div class="col-12"><input name="note" class="form-control" placeholder="メモ（保管場所など）"></div>
+          <div class="col-12"><button class="btn btn-outline-primary">登録</button></div>
+        </form>
+      </div>{% endif %}
+    </div>
+    <div class="card mb-3"><div class="card-header">判定履歴</div>
+      <div class="table-responsive"><table class="table table-sm mb-0">
+        <thead><tr><th>日時</th><th>結果</th><th>方法</th><th>内容</th><th>版</th><th>承認</th></tr></thead>
+        <tbody>{% for j in js %}
+          <tr><td class="small">{{ j.ts|dt }}</td><td>{{ m.st(j.result) }}</td><td class="small">{{ '自動' if j.method == 'auto' else '担当者確認' }}<div class="small-muted">{{ j.user.name if j.user else '' }}</div></td>
+            <td class="small">{{ j.reason if j.method == 'auto' else j.comment }}</td><td class="small">{{ j.edition_name }}</td>
+            <td class="small">{% if j.approved_by %}{{ j.approved_by.name }}<div class="small-muted">{{ j.approved_at|dt }}</div>{% elif j.method == 'manual' and user.can('approver') %}<form method="post" action="{{ url('/judgments/%d/approve' % j.id) }}">{{ m.csrf_field() }}<button class="btn btn-sm btn-outline-success py-0">承認</button></form>{% endif %}</td></tr>
+        {% else %}<tr><td colspan="6" class="small-muted">履歴なし</td></tr>{% endfor %}</tbody>
+      </table></div>
+    </div>
+    {% if tasks %}<div class="card"><div class="card-header">確認依頼</div><ul class="list-group list-group-flush">{% for t in tasks %}<li class="list-group-item small"><span class="badge text-bg-light border">{{ t.status }}</span> <a href="{{ url('/tasks/%d' % t.id) }}">{{ t.title }}</a></li>{% endfor %}</ul></div>{% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,78 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+:root {
+  --kb-ink: #1f2a37;
+  --kb-muted: #637083;
+  --kb-bg: #f4f6f8;
+  --kb-line: #dfe4ea;
+  --kb-brand: #2d5b7c;
+  --kb-ok: #2e7d4f;
+  --kb-ok-bg: #e6f4ec;
+  --kb-warn: #9a6200;
+  --kb-warn-bg: #fff4dc;
+  --kb-ng: #b3261e;
+  --kb-ng-bg: #fdeceb;
+  --kb-unk: #5f6b7a;
+  --kb-unk-bg: #eef1f4;
+}
+body { background: var(--kb-bg); color: var(--kb-ink); font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif; font-size: 15px; }
+a { color: var(--kb-brand); }
+.navbar-kb { background: var(--kb-brand); }
+.navbar-kb .navbar-brand { font-weight: 700; letter-spacing: .02em; }
+.navbar-kb .navbar-brand small { font-weight: 400; opacity: .8; font-size: .75em; }
+.kb-side .nav-link { color: var(--kb-ink); border-radius: 6px; padding: .45rem .75rem; }
+.kb-side .nav-link.active, .kb-side .nav-link:hover { background: #e3ebf2; color: var(--kb-brand); }
+.kb-side .nav-section { font-size: .72rem; color: var(--kb-muted); text-transform: none; margin: .9rem .75rem .25rem; letter-spacing: .05em; }
+@media (min-width: 992px) {
+  .kb-side { position: sticky; top: 0; height: 100vh; align-self: flex-start; overflow-y: auto; border-right: 1px solid var(--kb-line); background: #fff; }
+}
+.card { border-color: var(--kb-line); }
+.card-header { background: #fff; font-weight: 600; }
+.page-title { font-size: 1.35rem; font-weight: 700; margin: 0; }
+.page-head { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+.pre { white-space: pre-wrap; }
+.small-muted { font-size: .85rem; color: var(--kb-muted); }
+.table th { white-space: nowrap; font-weight: 600; color: var(--kb-muted); font-size: .85rem; }
+.table td { vertical-align: middle; }
+
+.st { display: inline-flex; align-items: center; gap: .3em; padding: .15em .6em; border-radius: 999px; font-size: .82rem; font-weight: 600; white-space: nowrap; }
+.st-ok { background: var(--kb-ok-bg); color: var(--kb-ok); }
+.st-warn { background: var(--kb-warn-bg); color: var(--kb-warn); }
+.st-ng { background: var(--kb-ng-bg); color: var(--kb-ng); }
+.st-unknown, .st-off { background: var(--kb-unk-bg); color: var(--kb-unk); }
+.st::before { content: ""; width: .55em; height: .55em; border-radius: 50%; background: currentColor; }
+
+.row-ng { box-shadow: inset 4px 0 0 var(--kb-ng); }
+.row-warn { box-shadow: inset 4px 0 0 #e2a400; }
+.row-ok { box-shadow: inset 4px 0 0 var(--kb-ok); }
+
+.kpi { border-radius: 10px; padding: 1rem 1.1rem; background: #fff; border: 1px solid var(--kb-line); text-decoration: none; display: block; color: inherit; }
+.kpi:hover { border-color: var(--kb-brand); }
+.kpi .n { font-size: 2rem; font-weight: 700; line-height: 1.1; }
+.kpi .l { font-size: .85rem; color: var(--kb-muted); }
+.kpi.ok .n { color: var(--kb-ok); } .kpi.warn .n { color: var(--kb-warn); } .kpi.ng .n { color: var(--kb-ng); }
+
+.kb-chart { width: 100%; height: auto; }
+.kb-chart .grid { stroke: #e7ebef; stroke-width: 1; }
+.kb-chart .axis { fill: var(--kb-muted); font-size: 11px; }
+.kb-chart .series { fill: none; stroke: var(--kb-brand); stroke-width: 2; }
+.kb-chart .dot { fill: var(--kb-brand); }
+.kb-chart .threshold { stroke: var(--kb-ng); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.kb-chart .thlabel { fill: var(--kb-ng); font-size: 11px; }
+.kb-chart .warnband { fill: #ffd76a; opacity: .25; }
+
+.sample-flag { display: inline-block; font-size: .72rem; background: #fff0c2; color: #7a5300; border: 1px solid #f0d27a; border-radius: 4px; padding: 0 .4em; vertical-align: middle; }
+.reason-list { margin: 0; padding-left: 1.1rem; font-size: .85rem; color: var(--kb-muted); }
+.list-due .badge { min-width: 4.2em; }
+.form-label { font-weight: 600; font-size: .9rem; }
+.help { font-size: .8rem; color: var(--kb-muted); }
+
+@media (max-width: 575px) {
+  .table-responsive-stack thead { display: none; }
+  .table-responsive-stack tr { display: block; border-bottom: 1px solid var(--kb-line); padding: .4rem 0; }
+  .table-responsive-stack td { display: block; border: 0; padding: .15rem .5rem; }
+  .table-responsive-stack td[data-label]::before { content: attr(data-label) "："; color: var(--kb-muted); font-size: .8rem; }
+}
+@media print {
+  .no-print, .kb-side, .navbar { display: none !important; }
+  body { background: #fff; }
+}
